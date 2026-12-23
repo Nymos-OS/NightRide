@@ -31,21 +31,16 @@ namespace NightRide
         Person atWindow, inBack;
         Station station;
 
-        float yaw, pitch, shake, black = 1f, creep;
-        bool inspecting, refueling, windowOpen;
-        string title = "", body = "", subtitle = "", radioLine = "", notes = "";
-        // 스크립트를 다시 컴파일하면 유니티가 private GUIStyle을 빈 값으로 되살려 글자가 안 보이게 된다.
-        [System.NonSerialized] GUIStyle big, text, sub;
+        float yaw, pitch, shake, creep;
+        [System.NonSerialized] HudState hud = new HudState();
 
         void Awake()
         {
             // 플레이 모드에 들어갈 때 씬을 다시 불러오지 않는 설정에서도 처음 상태로 시작한다.
-            big = text = sub = null;
+            Ui.Reset();
+            hud = new HudState();
             shift = null;
-            black = 1f;
             yaw = pitch = shake = creep = 0f;
-            inspecting = refueling = windowOpen = false;
-            title = body = subtitle = radioLine = notes = "";
 
             kit = new Kit();
             sounds = new SoundBank();
@@ -98,8 +93,8 @@ namespace NightRide
             Cursor.visible = false;
             while (true)
             {
+                shift = null;
                 yield return Intro();
-                notes = "";
                 shift = new Shift(seed != 0 ? seed : System.Environment.TickCount);
                 while (shift.Result == Ending.None)
                 {
@@ -118,13 +113,18 @@ namespace NightRide
         IEnumerator Intro()
         {
             SetSky(0f);
-            title = "마지막 주유소";
-            body = "1989년, 네바다. 지갑은 비었고, 남은 기름으로는 다음 주유소까지가 전부입니다.\n히치하이커를 태워 기름값을 벌고, 주유소에서 채우며 주 경계까지 가십시오.\n한 명에 $" + Shift.Fare + ", 기름 한 칸에 $" + Shift.FuelPrice + "입니다.\n\n"
-                + "사막에는 사람 가죽을 쓴 것들도 차를 세웁니다. 심야 라디오가 하는 말을 믿을지는 당신 몫입니다.\n실수로 태웠다면, 룸미러에서 눈을 떼지 마십시오.\n\n[Space] 출발";
+            // 어두운 도로를 천천히 달리는 장면을 배경으로 깐다.
+            hud = new HudState { Black = 0.55f };
+            engine.volume = 0.2f;
             yield return null;
-            while (!PlayerInput.Accept) yield return null;
-            title = body = "";
-            yield return Tween(1.2f, p => black = 1f - p);
+            while (!PlayerInput.Accept)
+            {
+                road.Advance(speed * 0.4f * Time.deltaTime);
+                yield return null;
+            }
+            sfx.PlayOneShot(sounds.Click);
+            hud.Screen = HudScreen.Play;
+            yield return Tween(1.2f, p => hud.Black = 0.55f * (1f - p));
         }
 
         // 실제로 전해지는 렙틸리언 목격담과 음모론을 제보 형식으로 옮겼다. 확인 방법은 말하지 않는다.
@@ -160,11 +160,11 @@ namespace NightRide
             Hitchhiker left = shift.TakeAbandoned();
             int brokenCar = shift.Next == Stop.Guest ? shift.Current.RoadsideCar : -1;
             Transform carAhead = null, ghost = null;
-            string broadcast;
+            string broadcast, heard = null;
             if (shift.Next == Stop.Guest)
             {
                 broadcast = Rumor(shift.Broadcasts[shift.Index]);
-                notes += "\n· " + broadcast;
+                heard = broadcast;
             }
             else broadcast = Interludes[Random.Range(0, Interludes.Length)];
             creep = 0f;
@@ -188,8 +188,14 @@ namespace NightRide
                 engine.volume = 0.3f + 0.4f * ramp;
                 shake = 0.0025f * ramp;
 
-                radioLine = t < 1.5f || t > 7.5f ? "" : broadcast;
-                radio.volume = radioLine != "" ? 0.35f : 0.08f;
+                hud.Radio = t < 1.5f || t > 8f ? "" : broadcast;
+                hud.RadioTime = t - 1.5f;
+                if (heard != null && t > 5f)
+                {
+                    hud.Notes.Add(heard);
+                    heard = null;
+                }
+                radio.volume = hud.Radio != "" ? 0.35f : 0.08f;
 
                 if (monster)
                 {
@@ -201,7 +207,7 @@ namespace NightRide
                 yield return null;
             }
             breath.volume = 0f;
-            radioLine = "";
+            hud.Radio = "";
             if (carAhead != null) Destroy(carAhead.gameObject);
             if (ghost != null) Destroy(ghost.gameObject);
             if (creep >= 1f) yield return Caught();
@@ -256,16 +262,16 @@ namespace NightRide
             sfx.PlayOneShot(sounds.Door);
             Destroy(inBack.gameObject);
             if (human) sfx.PlayOneShot(sounds.Coin);
-            subtitle = human ? "\"감사합니다.\" 기름값으로 $" + change + "를 받았다."
+            hud.Line = human ? "\"감사합니다.\" 기름값으로 $" + change + "를 받았다."
                 : change < 0 ? "뒷좌석이 비어 있다. 젖은 비늘 몇 장이 남아 있고, $" + -change + "가 사라졌다."
                 : "뒷좌석이 비어 있다. 젖은 비늘 몇 장만 남아 있다.";
             yield return new WaitForSeconds(3f);
-            subtitle = "";
+            hud.Line = "";
         }
 
         IEnumerator Refuel()
         {
-            refueling = true;
+            hud.Refueling = true;
             yield return null;
             while (!PlayerInput.Accept)
             {
@@ -275,14 +281,14 @@ namespace NightRide
                     {
                         sfx.PlayOneShot(sounds.Pump);
                         station.HideWatcher();
-                        subtitle = "";
+                        hud.Line = "";
                     }
-                    else subtitle = shift.Fuel >= Shift.Tank ? "연료통이 가득 찼다." : "돈이 모자란다.";
+                    else hud.Line = shift.Fuel >= Shift.Tank ? "연료통이 가득 찼다." : "돈이 모자란다.";
                 }
                 yield return null;
             }
-            refueling = false;
-            subtitle = "";
+            hud.Refueling = false;
+            hud.Line = "";
             Transform spot = station.transform.parent;
             yield return LeaveBehind(spot, 40f, 3f);
         }
@@ -312,9 +318,11 @@ namespace NightRide
                 atWindow.transform.position = Vector3.Lerp(from, Car.WindowFace, Mathf.SmoothStep(0, 1, p));
                 atWindow.transform.rotation = Quaternion.Slerp(Quaternion.identity, turned, p);
             });
-            subtitle = "(창문을 두드린다.)";
+            hud.Line = "(창문을 두드린다.)";
             sfx.PlayOneShot(sounds.Knock);
-            inspecting = true;
+            hud.Inspecting = true;
+            hud.Honked = false;
+            System.Array.Clear(hud.Asked, 0, hud.Asked.Length);
 
             float waited = 0f, openFor = 0f, window = 0f;
             int honks = 0;
@@ -327,7 +335,7 @@ namespace NightRide
 
                 if (PlayerInput.Flashlight)
                 {
-                    flashlight.enabled = !flashlight.enabled;
+                    hud.LightOn = flashlight.enabled = !flashlight.enabled;
                     sfx.PlayOneShot(sounds.Click);
                 }
                 Vector3 toFace = atWindow.transform.position - cam.transform.position;
@@ -335,34 +343,36 @@ namespace NightRide
 
                 if (PlayerInput.Window)
                 {
-                    windowOpen = !windowOpen;
+                    hud.WindowOpen = !hud.WindowOpen;
                     sfx.PlayOneShot(sounds.Crank);
-                    if (windowOpen) atWindow.PutHandsOnSill(kit, car.transform, Car.Sill, h.Face);
+                    if (hud.WindowOpen) atWindow.PutHandsOnSill(kit, car.transform, Car.Sill, h.Face);
                     else atWindow.HideHands();
-                    subtitle = windowOpen ? "\"저기요, 좀 태워 주시겠어요?\"" : "";
+                    hud.Line = hud.WindowOpen ? "\"저기요, 좀 태워 주시겠어요?\"" : "";
                 }
-                window = Mathf.MoveTowards(window, windowOpen ? 1f : 0f, Time.deltaTime / 0.6f);
+                window = Mathf.MoveTowards(window, hud.WindowOpen ? 1f : 0f, Time.deltaTime / 0.6f);
                 car.SetWindow(window);
                 float puff = Mathf.Max(0f, Mathf.Sin(waited * 2f));
                 car.SetFog(atWindow.Breathes && window == 0f ? puff : 0f);
 
                 int q = PlayerInput.Question;
-                if (q >= 0) subtitle = windowOpen ? "\"" + h.Answers[q] + "\"" : "(유리 너머로 입만 움직인다. 들리지 않는다.)";
+                if (q >= 0 && hud.WindowOpen) hud.Asked[q] = true;
+                if (q >= 0) hud.Line = hud.WindowOpen ? "\"" + h.Answers[q] + "\"" : "(유리 너머로 입만 움직인다. 들리지 않는다.)";
 
                 if (PlayerInput.Horn)
                 {
                     sfx.PlayOneShot(sounds.Horn);
                     atWindow.Flinch();
+                    hud.Honked = true;
                     if (++honks >= 2) leaves = true;
-                    else if (windowOpen) subtitle = "\"깜짝이야! 왜 그래요?\"";
+                    else if (hud.WindowOpen) hud.Line = "\"깜짝이야! 왜 그래요?\"";
                 }
 
                 if (h.IsHuman)
                 {
-                    if (!warned && waited > patience * 0.7f) { warned = true; subtitle = "(한숨을 쉬며 도로 쪽을 돌아본다.)"; }
+                    if (!warned && waited > patience * 0.7f) { warned = true; hud.Line = "(한숨을 쉬며 도로 쪽을 돌아본다.)"; }
                     if (waited > patience) leaves = true;
                 }
-                else if (windowOpen)
+                else if (hud.WindowOpen)
                 {
                     // 창문이 열려 있는 동안 조금씩 안으로 들어온다.
                     openFor += Time.deltaTime;
@@ -387,9 +397,9 @@ namespace NightRide
             EndInspection();
             if (leaves)
             {
-                subtitle = "(고개를 젓고 어둠 속으로 걸어간다.)";
+                hud.Line = "(고개를 젓고 어둠 속으로 걸어간다.)";
                 yield return new WaitForSeconds(1.5f);
-                subtitle = "";
+                hud.Line = "";
             }
 
             if (accept.Value)
@@ -416,8 +426,8 @@ namespace NightRide
 
         void EndInspection()
         {
-            inspecting = windowOpen = false;
-            subtitle = "";
+            hud.Inspecting = hud.WindowOpen = hud.LightOn = false;
+            hud.Line = "";
             flashlight.enabled = false;
             atWindow.HideHands();
             atWindow.SetLit(false);
@@ -428,7 +438,7 @@ namespace NightRide
 
         IEnumerator Caught()
         {
-            radioLine = "";
+            hud.Radio = "";
             breath.volume = radio.volume = engine.volume = 0f;
             yield return new WaitForSeconds(1.1f);
             sfx.PlayOneShot(sounds.Scream);
@@ -442,7 +452,7 @@ namespace NightRide
                 inBack.transform.localPosition = new Vector3(Mathf.Sin(p * 50f) * 0.02f, -0.02f, Mathf.Lerp(0.8f, 0.3f, p));
                 shake = 0.03f;
             });
-            black = 1f;
+            hud.Black = 1f;
             shake = 0f;
             car.SetDome(false);
             Destroy(inBack.gameObject);
@@ -456,29 +466,39 @@ namespace NightRide
             shake = 0f;
             if (inBack != null) Destroy(inBack.gameObject);
             if (ending == Ending.Escaped) yield return Tween(4f, SetSky);
-            if (ending != Ending.Taken) yield return Tween(1.5f, p => black = p);
-            title = ending == Ending.Escaped ? "주 경계를 넘었다" : ending == Ending.OutOfGas ? "기름이 떨어졌다" : "뒷좌석";
-            body = (ending == Ending.Escaped ? "해가 뜹니다. 이 도로를 벗어날 수 있습니다.\n남은 돈: $" + shift.Money : GameOverReason(ending))
-                + "\n\n[Space] 다시 운전하기";
+            if (ending != Ending.Taken) yield return Tween(1.5f, p => hud.Black = p);
+            ShowEnding(ending);
             yield return null;
             while (!PlayerInput.Accept) yield return null;
         }
 
-        string GameOverReason(Ending ending)
+        void ShowEnding(Ending ending)
         {
+            hud.Radio = hud.Line = "";
+            hud.Screen = HudScreen.End;
+            hud.Won = ending == Ending.Escaped;
+            hud.Evidence.Clear();
             var missed = shift.Missed;
-            if (ending == Ending.Taken)
+            if (hud.Won)
             {
-                Hitchhiker killer = missed[missed.Count - 1];
-                return (shift.BrokeIn ? "창문을 너무 오래 열어 두었습니다. 그것은 렙틸리언이었습니다."
-                        : "룸미러에서 눈을 뗀 사이 다가왔습니다. 그 승객은 렙틸리언이었습니다.")
-                    + "\n\n놓친 단서\n" + Evidence(killer);
+                hud.EndTitle = "주 경계를 넘었다";
+                hud.EndLead = "해가 뜹니다. 이 도로를 벗어날 수 있습니다.";
+                hud.EndFooter = "남은 돈 $" + shift.Money;
             }
-            string text = "엔진이 꺼졌습니다. 이제 당신이 갓길에 서서 엄지를 듭니다.";
-            if (missed.Count > 0) text += "\n\n렙틸리언을 " + missed.Count + "번 태워 돈을 빼앗겼습니다. 놓친 단서";
-            foreach (Hitchhiker h in missed) text += "\n· " + Evidence(h);
-            if (shift.HumansLeft > 0) text += "\n\n진짜 사람은 " + shift.HumansLeft + "명 태우지 못했습니다.";
-            return text;
+            else if (ending == Ending.Taken)
+            {
+                hud.EndTitle = "뒷좌석";
+                hud.EndLead = shift.BrokeIn ? "창문을 너무 오래 열어 두었습니다. 그것은 렙틸리언이었습니다."
+                    : "룸미러에서 눈을 뗀 사이 다가왔습니다. 그 승객은 렙틸리언이었습니다.";
+                hud.Evidence.Add(Evidence(missed[missed.Count - 1]));
+            }
+            else
+            {
+                hud.EndTitle = "기름이 떨어졌다";
+                hud.EndLead = "엔진이 꺼졌습니다. 이제 당신이 갓길에 서서 엄지를 듭니다.";
+                foreach (Hitchhiker h in missed) hud.Evidence.Add(Evidence(h));
+                if (shift.HumansLeft > 0) hud.EndFooter = "진짜 사람은 " + shift.HumansLeft + "명 태우지 못했습니다.";
+            }
         }
 
         static string Evidence(Hitchhiker h)
@@ -519,68 +539,16 @@ namespace NightRide
 
         void OnGUI()
         {
-            float w = Screen.width, h = Screen.height;
-            BuildStyles(h);
-            if (shift != null && black < 1f)
+            if (Event.current.type != EventType.Repaint) return;
+            if (shift != null)
             {
-                int minutes = shift.Index * 40;
-                GUI.Label(new Rect(h * 0.03f, h * 0.02f, w * 0.4f, h * 0.1f),
-                    "0" + minutes / 60 + ":" + (minutes % 60).ToString("00") + "    " + "$" + shift.Money + "    연료 " + shift.Fuel + "칸 (다음 목적지까지 " + shift.FuelNeeded + "칸)", text);
-                DrawFuel(h);
-                if (radioLine != "") GUI.Label(new Rect(w * 0.1f, h * 0.72f, w * 0.8f, h * 0.08f), "[심야 제보 라디오] " + radioLine, sub);
-                GUI.Label(new Rect(w * 0.1f, h * 0.79f, w * 0.8f, h * 0.08f), subtitle, sub);
-                if (inspecting)
-                    GUI.Label(new Rect(0, h * 0.92f, w, h * 0.05f), "[F] 손전등   [W] 창문   [H] 경적   [우클릭] 확대   [Tab] 메모      [Space] 태운다   [R] 두고 간다", sub);
-                if (inspecting && windowOpen)
-                    for (int i = 0; i < Shift.Questions.Length; i++)
-                        GUI.Label(new Rect(h * 0.03f, h * (0.5f + i * 0.04f), w * 0.4f, h * 0.04f), "[" + (i + 1) + "] " + Shift.Questions[i], text);
-                if (refueling)
-                    GUI.Label(new Rect(0, h * 0.92f, w, h * 0.05f), "[E] 한 칸 주유 $" + Shift.FuelPrice + "      [Space] 출발", sub);
-                if (PlayerInput.Notes) DrawNotes(w, h);
+                hud.Minutes = shift.Index * 40;
+                hud.Money = shift.Money;
+                hud.Fuel = shift.Fuel;
+                hud.FuelNeeded = shift.FuelNeeded;
+                hud.NotesOpen = PlayerInput.Notes;
             }
-            if (black > 0f) Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, black));
-            GUI.Label(new Rect(0, h * 0.18f, w, h * 0.15f), title, big);
-            GUI.Label(new Rect(w * 0.08f, h * 0.33f, w * 0.84f, h * 0.55f), body, sub);
+            Hud.Draw(hud);
         }
-
-        void DrawFuel(float h)
-        {
-            Color full = shift.Fuel < shift.FuelNeeded ? new Color(0.85f, 0.2f, 0.1f) : new Color(0.85f, 0.6f, 0.2f);
-            for (int i = 0; i < Shift.Tank; i++)
-                Fill(new Rect(h * (0.03f + i * 0.045f), h * 0.065f, h * 0.04f, h * 0.014f), i < shift.Fuel ? full : new Color(0.15f, 0.14f, 0.12f));
-        }
-
-        void DrawNotes(float w, float h)
-        {
-            var r = new Rect(w - h * 0.75f, h * 0.08f, h * 0.72f, h * 0.76f);
-            Fill(r, new Color(0.08f, 0.08f, 0.07f, 0.93f));
-            GUI.Label(new Rect(r.x + h * 0.03f, r.y + h * 0.03f, r.width - h * 0.06f, r.height - h * 0.06f),
-
-                "라디오에서 들은 제보\n(하나라도 맞으면 그놈이다)\n" + (notes == "" ? "\n(아직 없음)" : notes)
-                + "\n\n창문은 오래 열어 두지 말 것. 경적은 한 번만.", text);
-        }
-
-        static void Fill(Rect r, Color c)
-        {
-            GUI.color = c;
-            GUI.DrawTexture(r, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-        }
-
-        void BuildStyles(float h)
-        {
-            if (big == null)
-            {
-                text = new GUIStyle(GUI.skin.label) { wordWrap = true };
-                text.normal.textColor = new Color(0.85f, 0.83f, 0.76f);
-                sub = new GUIStyle(text) { alignment = TextAnchor.MiddleCenter };
-                big = new GUIStyle(sub);
-                big.normal.textColor = new Color(0.9f, 0.35f, 0.25f);
-            }
-            big.fontSize = Mathf.RoundToInt(h * 0.075f);
-            text.fontSize = Mathf.RoundToInt(h * 0.023f);
-            sub.fontSize = Mathf.RoundToInt(h * 0.026f);
-        }
-
     }
 }
