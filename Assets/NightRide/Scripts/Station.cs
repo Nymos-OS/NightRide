@@ -29,12 +29,15 @@ namespace NightRide
             return s;
         }
 
-        public void HideWatcher()
+        /// <summary>서 있던 것을 치운다. 방금 사라졌으면 true.</summary>
+        public bool HideWatcher()
         {
-            if (watcher == null) return;
+            if (watcher == null) return false;
             Destroy(watcher);
             tube.enabled = false;            // 불이 나갔다 들어오면 없다
             nextFlicker = Time.time + 0.5f;
+            watcher = null;
+            return true;
         }
 
         void Update()

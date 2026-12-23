@@ -21,14 +21,14 @@ namespace NightRide
         const float StopTime = 3.5f;
 
         Kit kit;
-        SoundBank sounds;
         Car car;
         Road road;
         Shift shift;
         Camera cam;
         Look look;
         Light flashlight;
-        AudioSource engine, radio, breath, sfx;
+        Mixer mixer;
+        SoundBank sounds;
         Person atWindow, inBack;
         Station station;
 
@@ -44,7 +44,8 @@ namespace NightRide
             yaw = pitch = shake = creep = lean = 0f;
 
             kit = new Kit();
-            sounds = new SoundBank();
+            mixer = Mixer.Build(transform);
+            sounds = mixer.Bank;
             road = Road.Build(kit);
             car = Car.Build(kit);
 
@@ -59,23 +60,8 @@ namespace NightRide
             flashlight.innerSpotAngle = 12f;
             flashlight.shadows = LightShadows.Soft;
             flashlight.enabled = false;
-            engine = Source(sounds.Engine, 0f);
-            radio = Source(sounds.Static, 0f);
-            breath = Source(sounds.Breath, 0f);
-            sfx = Source(null, 1f);
 
             look = new Look(cam);
-        }
-
-        AudioSource Source(AudioClip clip, float volume)
-        {
-            AudioSource s = gameObject.AddComponent<AudioSource>();
-            s.clip = clip;
-            s.volume = volume;
-            s.loop = clip != null;
-            s.playOnAwake = false;
-            if (clip != null) s.Play();
-            return s;
         }
 
         IEnumerator Start()
@@ -106,14 +92,16 @@ namespace NightRide
             look.SetDawn(0f);
             // 어두운 도로를 천천히 달리는 장면을 배경으로 깐다.
             hud = new HudState { Black = 0.55f };
-            engine.volume = 0.2f;
+            mixer.Silent = false;
+            mixer.Running = true;
+            mixer.Speed = 0.4f;
             yield return null;
             while (!PlayerInput.Accept)
             {
                 road.Advance(speed * 0.4f * Time.deltaTime);
                 yield return null;
             }
-            sfx.PlayOneShot(sounds.Click);
+            mixer.Play(sounds.Click);
             hud.Screen = HudScreen.Play;
             yield return Tween(1.2f, p => hud.Black = 0.55f * (1f - p));
         }
@@ -174,6 +162,7 @@ namespace NightRide
             }
             else broadcast = Interludes[Random.Range(0, Interludes.Length)];
             creep = 0f;
+            bool ghostSeen = false;
 
             for (float t = 0f; t < driveTime; t += Time.deltaTime)
             {
@@ -190,8 +179,16 @@ namespace NightRide
                     ghost.position = new Vector3(2.7f, p.Height - 0.115f, 75f);
                 }
                 if (carAhead != null) carAhead.position += Vector3.back * moved;
-                if (ghost != null) ghost.position += Vector3.back * moved;
-                engine.volume = 0.3f + 0.4f * ramp;
+                if (ghost != null)
+                {
+                    ghost.position += Vector3.back * moved;
+                    if (!ghostSeen && ghost.position.z < 45f)
+                    {
+                        ghostSeen = true;
+                        mixer.Play(sounds.Sting, 0.7f);
+                    }
+                }
+                mixer.Speed = ramp;
                 shake = 0.0025f * ramp;
 
                 hud.Radio = t < 1.5f || t > 8f ? "" : broadcast;
@@ -201,18 +198,19 @@ namespace NightRide
                     hud.Notes.Add(heard);
                     heard = null;
                 }
-                radio.volume = hud.Radio != "" ? 0.35f : 0.08f;
+                mixer.OnAir = hud.Radio != "";
 
                 if (monster)
                 {
                     creep = Mathf.Clamp01(creep + (WatchingMirror ? -0.05f : 1f / creepTime) * Time.deltaTime);
                     PlaceBackPassenger();
-                    breath.volume = 0.15f + 0.85f * creep;
+                    mixer.Dread = Mathf.Max(0.01f, creep);
                     if (creep >= 1f) break;
                 }
                 yield return null;
             }
-            breath.volume = 0f;
+            mixer.Dread = 0f;
+            mixer.OnAir = false;
             hud.Radio = "";
             if (carAhead != null) Destroy(carAhead.gameObject);
             if (ghost != null) Destroy(ghost.gameObject);
@@ -247,16 +245,19 @@ namespace NightRide
                 atWindow.transform.localPosition = new Vector3(2.7f, atWindow.Height - 0.115f, 1.2f);
             }
             float before = 0f;
+            if (stop != Stop.StateLine) mixer.PlayOutside(sounds.Gravel, 0.9f);
+            mixer.AtStation = stop == Stop.Station;
             yield return Tween(StopTime, p =>
             {
                 float d = distance * (1f - (1f - p) * (1f - p));
                 road.Advance(d - before);
                 before = d;
                 spot.localPosition = new Vector3(0, 0, distance - d);
-                engine.volume = Mathf.Lerp(0.7f, 0.25f, p);
+                mixer.Speed = 1f - p;
                 shake = 0.0025f * (1f - p);
             });
 
+            mixer.Play(sounds.Brake, 0.8f);
             if (stop == Stop.StateLine) Destroy(spot.gameObject);
             if (shift.Passenger != null) yield return LetOut();
         }
@@ -265,9 +266,9 @@ namespace NightRide
         {
             bool human = shift.Passenger.IsHuman;
             int change = shift.DropOff();
-            sfx.PlayOneShot(sounds.Door);
+            mixer.PlayAtDoor(sounds.Door);
             Destroy(inBack.gameObject);
-            if (human) sfx.PlayOneShot(sounds.Coin);
+            if (human) mixer.Play(sounds.Coin);
             hud.Line = human ? "\"감사합니다.\" 기름값으로 $" + change + "를 받았다."
                 : change < 0 ? "침대칸이 비어 있다. 젖은 비늘 몇 장이 남아 있고, $" + -change + "가 사라졌다."
                 : "침대칸이 비어 있다. 젖은 비늘 몇 장만 남아 있다.";
@@ -278,6 +279,7 @@ namespace NightRide
         IEnumerator Refuel()
         {
             hud.Refueling = true;
+            mixer.Running = false;           // 주유하는 동안 시동을 끈다. 형광등 소리와 바람만 남는다.
             yield return null;
             while (!PlayerInput.Accept)
             {
@@ -285,8 +287,8 @@ namespace NightRide
                 {
                     if (shift.BuyFuel())
                     {
-                        sfx.PlayOneShot(sounds.Pump);
-                        station.HideWatcher();
+                        mixer.Play(sounds.Pump, 0.8f);
+                        if (station.HideWatcher()) mixer.Play(sounds.Sting, 0.5f);
                         hud.Line = "";
                     }
                     else hud.Line = shift.Fuel >= Shift.Tank ? "연료통이 가득 찼다." : "돈이 모자란다.";
@@ -294,6 +296,9 @@ namespace NightRide
                 yield return null;
             }
             hud.Refueling = false;
+            mixer.AtStation = false;
+            mixer.Play(sounds.Ignition, 0.7f);
+            mixer.Running = true;
             hud.Line = "";
             Transform spot = station.transform.parent;
             yield return LeaveBehind(spot, 40f, 3f);
@@ -309,7 +314,7 @@ namespace NightRide
                 road.Advance(d - before);
                 before = d;
                 spot.localPosition = new Vector3(0, 0, -d);
-                engine.volume = 0.25f + 0.45f * p;
+                mixer.Speed = p;
             });
             Destroy(spot.gameObject);
         }
@@ -322,6 +327,7 @@ namespace NightRide
             // 문 앞까지 걸어와 높은 창문을 올려다본다.
             Vector3 outside = Car.OutsideFace(atWindow.Height);
             atWindow.Take(Person.Pose.Stand);
+            mixer.PlayOutside(sounds.Steps);
             yield return Tween(1.6f, p =>
             {
                 atWindow.transform.position = Vector3.Lerp(from, outside, Mathf.SmoothStep(0, 1, p));
@@ -330,7 +336,7 @@ namespace NightRide
             });
             hud.Line = "(문짝을 두드리고 올려다본다.)";
             if (atWindow.Breathes) Breath.Attach(kit, atWindow.transform);
-            sfx.PlayOneShot(sounds.Knock);
+            mixer.PlayAtDoor(sounds.Knock);
             hud.Inspecting = true;
             hud.Honked = false;
             System.Array.Clear(hud.Asked, 0, hud.Asked.Length);
@@ -347,21 +353,19 @@ namespace NightRide
                 if (PlayerInput.Flashlight)
                 {
                     hud.LightOn = flashlight.enabled = !flashlight.enabled;
-                    sfx.PlayOneShot(sounds.Click);
+                    mixer.Play(sounds.Click);
                 }
                 Vector3 toFace = atWindow.transform.position - cam.transform.position;
                 atWindow.SetLit(flashlight.enabled && Vector3.Angle(cam.transform.forward, toFace) < 11f);
                 if (h.Tell == Tell.EyesGlow) atWindow.Shine(!flashlight.enabled, Person.RedShine);
                 if (h.Tell == Tell.RadioStatic)
-                {
-                    float burst = car.Flicker();
-                    radio.volume = Mathf.Lerp(0.06f, 0.5f, burst);
-                }
+                    mixer.Interference = car.Flicker();
 
                 if (PlayerInput.Window)
                 {
                     hud.WindowOpen = !hud.WindowOpen;
-                    sfx.PlayOneShot(sounds.Crank);
+                    mixer.PlayAtDoor(sounds.Crank);
+                    mixer.WindowOpen = hud.WindowOpen;
                     atWindow.Take(hud.WindowOpen ? Person.Pose.Wave : Person.Pose.Look);
                     hud.Line = hud.WindowOpen ? "\"저기요, 좀 태워 주시겠어요?\"" : "";
                     atWindow.Talk(hud.WindowOpen ? 1.4f : 0f);
@@ -376,7 +380,7 @@ namespace NightRide
 
                 if (PlayerInput.Horn)
                 {
-                    sfx.PlayOneShot(sounds.Horn);
+                    mixer.Play(sounds.Horn, 0.8f);
                     atWindow.Flinch();
                     hud.Honked = true;
                     if (++honks >= 2) leaves = true;
@@ -393,7 +397,7 @@ namespace NightRide
                     // 창문이 열려 있는 동안 조금씩 다가오며 발판을 딛고 올라온다.
                     openFor += Time.deltaTime;
                     atWindow.transform.position += new Vector3(-0.55f, 0.25f, 0f) * (Time.deltaTime / openWindowLimit);
-                    breath.volume = 0.5f * openFor / openWindowLimit;
+                    mixer.BreathOutside = openFor / openWindowLimit;
                     if (openFor > openWindowLimit)
                     {
                         EndInspection();
@@ -407,6 +411,7 @@ namespace NightRide
                     }
                 }
 
+                if (!hud.WindowOpen) mixer.BreathOutside = 0f;
                 if (PlayerInput.Accept) accept = true;
                 else if (PlayerInput.Refuse || leaves) accept = false;
             }
@@ -414,6 +419,7 @@ namespace NightRide
             if (leaves)
             {
                 hud.Line = "(고개를 젓고 어둠 속으로 걸어간다.)";
+                mixer.PlayOutside(sounds.Steps, 0.8f);
                 yield return new WaitForSeconds(1.5f);
                 hud.Line = "";
             }
@@ -429,7 +435,7 @@ namespace NightRide
                 inBack.Take(Person.Pose.Seat, true);
                 creep = 0f;
                 PlaceBackPassenger();
-                sfx.PlayOneShot(sounds.Door);
+                mixer.PlayAtDoor(sounds.Door);
                 yield return new WaitForSeconds(0.8f);
             }
             else
@@ -450,18 +456,18 @@ namespace NightRide
             atWindow.Shine(false);
             atWindow.Talk(0f);
             car.Steady();
-            radio.volume = 0.08f;
+            mixer.Interference = mixer.BreathOutside = 0f;
+            mixer.WindowOpen = false;
             car.SetWindow(0f);
             Breath.Detach(atWindow.transform);
-            breath.volume = 0f;
         }
 
         IEnumerator Caught()
         {
             hud.Radio = "";
-            breath.volume = radio.volume = engine.volume = 0f;
+            mixer.Hush();
             yield return new WaitForSeconds(1.1f);
-            sfx.PlayOneShot(sounds.Scream);
+            mixer.Play(sounds.Scream);
             // 사람 얼굴을 벗고 달려든다.
             Destroy(inBack.gameObject);
             inBack = Person.Build(kit, cam.transform, shift.Missed[shift.Missed.Count - 1].Face, Tell.None, Person.Pose.Grab, true);
@@ -483,7 +489,10 @@ namespace NightRide
 
         IEnumerator Finish(Ending ending)
         {
-            engine.volume = radio.volume = 0f;
+            mixer.Running = mixer.OnAir = mixer.AtStation = false;
+            mixer.Speed = 0f;
+            if (ending == Ending.OutOfGas) mixer.Play(sounds.Stall);
+            if (ending == Ending.Escaped) mixer.Play(sounds.Birds);
             shake = 0f;
             if (inBack != null) Destroy(inBack.gameObject);
             if (ending == Ending.Escaped) yield return Tween(4f, look.SetDawn);

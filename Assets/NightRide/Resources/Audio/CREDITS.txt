@@ -1,0 +1,36 @@
+Sounds: cut, layered and filtered from Freesound recordings released under CC0 1.0 (via the FSD50K dataset).
+Static was synthesised for this game. CC0 needs no attribution; the authors are listed with thanks.
+
+  crickets - FreethinkerAnon - https://freesound.org/s/129678/
+  car door close.wav - ninebilly - https://freesound.org/s/173009/
+  Gong_Hits_slow.wav - jcdecha - https://freesound.org/s/235459/
+  Knocking on metal door - dauser - https://freesound.org/s/254981/
+  night ambience - Sevin7 - https://freesound.org/s/275640/
+  Dino Hiss Dragon Roar - syrvive - https://freesound.org/s/320345/
+  screech.wav - Chesshunter - https://freesound.org/s/340940/
+  Explosion drop.mp3 - Dasgoat - https://freesound.org/s/361592/
+  electrified crickets - aerror - https://freesound.org/s/362443/
+  Flashlight clicking.wav - Marissrar - https://freesound.org/s/366897/
+  13FMokroluskyT_troubeni.WAV - 13FPanska_Mokrolusky_Tomas - https://freesound.org/s/377496/
+  Zasunuti tankovaci hadice do auta.wav - 13FPanska_Stewart_Gerron - https://freesound.org/s/379043/
+  Open & Close Car Door in Large Shed.wav - theneedle.tv - https://freesound.org/s/379916/
+  engine_start.wav - RichieMcMullen - https://freesound.org/s/386800/
+  Train Air Brake 01.wav - totalcult - https://freesound.org/s/388568/
+  Turn crank_Old_Metal_Machine_Loop.wav - AslakHostaker - https://freesound.org/s/395042/
+  Wolf howl - NaturesTemper - https://freesound.org/s/398430/
+  footsteps - gravel 01.wav - Anthousai - https://freesound.org/s/398778/
+  Natural Metal Coin Sound 4.wav - shnur_ - https://freesound.org/s/400112/
+  Natural Metal Coin Sound 5.wav - shnur_ - https://freesound.org/s/400116/
+  Limits of science and technology - Fynixx - https://freesound.org/s/400726/
+  New home in the stars - Fynixx - https://freesound.org/s/400727/
+  Conquer the stars - Fynixx - https://freesound.org/s/400733/
+  Assemble an away team - Fynixx - https://freesound.org/s/400734/
+  Mystery of the cosmos - Fynixx - https://freesound.org/s/400744/
+  auto truck van ride int driving high speed highway engine purr.flac - kyles - https://freesound.org/s/404975/
+  Water To Glass - Maxyspb - https://freesound.org/s/414077/
+  Morning birds - fauzansensei - https://freesound.org/s/414710/
+  zombie breath - derjuli - https://freesound.org/s/426229/
+  Retro Fridge - Snake16547 - https://freesound.org/s/433998/
+  whislingwind.WAV - stomachache - https://freesound.org/s/45642/
+  Bus Motor/Engine Sound Loop - qubodup - https://freesound.org/s/54909/
+  gravel drive.wav - cognito perceptu - https://freesound.org/s/97605/
