@@ -1,0 +1,4 @@
+People (body shapes, skins, eyes, hair, clothes): derived from MakeHuman assets, CC0 1.0
+  Data Collection AB, Joel Palmius, Jonas Hauquier. http://www.makehumancommunity.org
+  Some clothes and hair: MakeHuman community packs, CC0 1.0 (Margaret Toigo, RehmanPolanski and others).
+Reptilian, desert, truck, sedan, gas station, sky and their textures: made for this game.

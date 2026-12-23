@@ -11,49 +11,22 @@ namespace NightRide
 
         public static Station Build(Kit kit, Transform spot, bool withWatcher)
         {
-            Transform root = Kit.Group("Station", spot, new Vector3(4.6f, 0, 2.5f));
+            Transform root = Kit.Group("Station", spot, new Vector3(3.9f, -0.03f, 2.5f));
             var s = root.gameObject.AddComponent<Station>();
-            s.BuildShape(kit, root);
+            kit.Art.Place("Station", root, Vector3.zero);
+            s.tube = Kit.AddLight(LightType.Point, root, new Vector3(0.4f, 3.2f, -0.4f), new Color(0.82f, 1f, 0.90f), 5f, 13f);
+            Kit.AddLight(LightType.Point, root, new Vector3(3.0f, 1.7f, 1.9f), new Color(1f, 0.72f, 0.38f), 1.2f, 6f);
             if (withWatcher)
             {
                 // 두 번째 주유소에는 가게 옆에 누가 서 있다. 주유를 시작하면 사라진다.
-                Person p = Person.Build(kit, root, Person.Reptile, Tell.None);
-                p.transform.localPosition = new Vector3(1.6f, 1.75f, 3.4f);
-                p.transform.rotation = Quaternion.LookRotation(p.transform.localPosition + root.localPosition - Car.Eye);
+                Person p = Person.Build(kit, root, new Face { Who = Random.Range(0, Person.Cast.Length) }, Tell.None, Person.Pose.Stand, true);
+                p.transform.localPosition = new Vector3(1.6f, p.Height + 0.03f, 3.4f);
+                Vector3 away = p.transform.localPosition + root.localPosition - Car.Eye;
+                p.transform.rotation = Quaternion.LookRotation(new Vector3(away.x, 0, away.z));
+                p.Shine(true);
                 s.watcher = p.gameObject;
             }
             return s;
-        }
-
-        void BuildShape(Kit kit, Transform t)
-        {
-            Material white = kit.Mat("StationWhite", new Color(0.62f, 0.60f, 0.54f));
-            Material red = kit.Mat("StationRed", new Color(0.55f, 0.08f, 0.06f));
-            Material concrete = kit.Mat("Concrete", new Color(0.32f, 0.31f, 0.29f));
-            Material glow = kit.Mat("StationGlow", new Color(0.85f, 1f, 0.92f), 1.6f);
-            Material window = kit.Mat("StationWindow", new Color(0.75f, 0.62f, 0.32f), 0.5f);
-            Material dark = kit.Mat("Dark", Color.black);
-
-            kit.Box("Pad", t, new Vector3(2f, 0.01f, 1f), new Vector3(8f, 0.03f, 12f), concrete);
-            kit.Box("Canopy", t, new Vector3(0.6f, 3.6f, 0), new Vector3(5f, 0.3f, 5f), white);
-            kit.Box("Stripe", t, new Vector3(0.6f, 3.6f, 0), new Vector3(5.05f, 0.1f, 5.05f), red);
-            kit.Box("Tube", t, new Vector3(0.2f, 3.43f, 0), new Vector3(2f, 0.05f, 0.25f), glow);
-            foreach (int s in new[] { -1, 1 })
-                kit.Box("Column", t, new Vector3(1.6f, 1.75f, s * 2f), new Vector3(0.18f, 3.5f, 0.18f), white);
-
-            for (int i = 0; i < 2; i++)
-            {
-                Transform pump = Kit.Group("Pump", t, new Vector3(-0.4f, 0, i * 1.6f - 1.6f));
-                kit.Box("Body", pump, new Vector3(0, 0.75f, 0), new Vector3(0.4f, 1.5f, 0.6f), red);
-                kit.Box("Meter", pump, new Vector3(-0.21f, 1.2f, 0), new Vector3(0.02f, 0.25f, 0.42f), glow);
-                kit.Box("Hose", pump, new Vector3(-0.1f, 0.7f, 0.33f), new Vector3(0.05f, 0.9f, 0.05f), dark);
-            }
-
-            kit.Box("Shop", t, new Vector3(5f, 1.4f, 3f), new Vector3(4f, 2.8f, 6f), white);
-            kit.Box("ShopWindow", t, new Vector3(2.98f, 1.5f, 1.6f), new Vector3(0.04f, 1.1f, 2.2f), window);
-            kit.Box("ShopDoor", t, new Vector3(2.98f, 1.05f, 4.4f), new Vector3(0.04f, 2.1f, 0.95f), dark);
-
-            tube = Kit.AddLight(LightType.Point, t, new Vector3(0.2f, 3.1f, 0), new Color(0.82f, 1f, 0.90f), 3f, 9f);
         }
 
         public void HideWatcher()

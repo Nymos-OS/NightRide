@@ -3,11 +3,13 @@ using UnityEngine;
 
 namespace NightRide
 {
-    /// <summary>프리미티브와 재질을 만드는 도구. 에셋을 구하면 이 부분부터 교체하면 된다.</summary>
+    /// <summary>재질과 간단한 도형, 조명을 만드는 도구. 모델은 Art가 읽는다.</summary>
     public sealed class Kit
     {
         readonly Material template;
         readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+
+        public Art Art { get; }
 
         public Kit()
         {
@@ -15,6 +17,16 @@ namespace NightRide
             GameObject probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
             template = new Material(probe.GetComponent<Renderer>().sharedMaterial);
             Object.Destroy(probe);
+            Art = new Art(template);
+        }
+
+        /// <summary>재질을 복제해 다른 색을 입힌다.</summary>
+        public Material Tinted(Material source, string name, Color color)
+        {
+            if (cache.TryGetValue(name, out Material m)) return m;
+            m = new Material(source) { name = name, color = color };
+            cache[name] = m;
+            return m;
         }
 
         public Material Mat(string name, Color color, float glow = 0f, Texture2D texture = null, Vector2? tiling = null)
@@ -85,6 +97,7 @@ namespace NightRide
             l.intensity = intensity;
             l.range = range;
             l.renderMode = LightRenderMode.ForcePixel;
+            l.shadows = LightShadows.None;
             return l;
         }
 
@@ -99,21 +112,6 @@ namespace NightRide
             m.mainTextureScale = new Vector2(-1f, 1f);
             m.mainTextureOffset = new Vector2(1f, 0f);
             return m;
-        }
-
-        public static Texture2D Noise(float low)
-        {
-            const int n = 128;
-            var tex = new Texture2D(n, n) { wrapMode = TextureWrapMode.Repeat };
-            var px = new Color[n * n];
-            for (int i = 0; i < px.Length; i++)
-            {
-                float v = Random.Range(low, 1f);
-                px[i] = new Color(v, v, v);
-            }
-            tex.SetPixels(px);
-            tex.Apply();
-            return tex;
         }
     }
 }

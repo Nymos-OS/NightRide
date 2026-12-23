@@ -9,7 +9,7 @@ namespace NightRide
         [Header("밸런스")]
         [SerializeField] float driveTime = 13f;
         [SerializeField] float speed = 17f;
-        [Tooltip("거울을 보지 않을 때 뒷좌석의 것이 끝까지 다가오는 데 걸리는 시간(초)")]
+        [Tooltip("거울을 보지 않을 때 침대칸의 것이 끝까지 다가오는 데 걸리는 시간(초)")]
         [SerializeField] float creepTime = 6.5f;
         [Tooltip("사람이 기다려 주는 시간(초). 지나면 떠난다.")]
         [SerializeField] float patience = 60f;
@@ -26,6 +26,7 @@ namespace NightRide
         Road road;
         Shift shift;
         Camera cam;
+        Look look;
         Light flashlight;
         AudioSource engine, radio, breath, sfx;
         Person atWindow, inBack;
@@ -49,31 +50,21 @@ namespace NightRide
 
             cam = new GameObject("Player Camera").AddComponent<Camera>();
             cam.gameObject.AddComponent<AudioListener>();
-            cam.clearFlags = CameraClearFlags.SolidColor;
             cam.nearClipPlane = 0.05f;
-            cam.farClipPlane = 90f;
+            cam.farClipPlane = 130f;
             cam.cullingMask = ~(1 << Car.MirrorOnlyLayer);
 
-            flashlight = Kit.AddLight(LightType.Spot, cam.transform, new Vector3(0.12f, -0.1f, 0), new Color(1f, 0.97f, 0.88f), 3f, 9f);
-            flashlight.spotAngle = 30f;
+            flashlight = Kit.AddLight(LightType.Spot, cam.transform, new Vector3(0.14f, -0.08f, 0), new Color(1f, 0.96f, 0.86f), 2.2f, 14f);
+            flashlight.spotAngle = 38f;
+            flashlight.innerSpotAngle = 12f;
+            flashlight.shadows = LightShadows.Soft;
             flashlight.enabled = false;
             engine = Source(sounds.Engine, 0f);
             radio = Source(sounds.Static, 0f);
             breath = Source(sounds.Breath, 0f);
             sfx = Source(null, 1f);
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogDensity = 0.028f;
-            SetSky(0f);
-        }
-
-        void SetSky(float dawn)
-        {
-            Color sky = Color.Lerp(new Color(0.012f, 0.015f, 0.025f), new Color(0.55f, 0.42f, 0.38f), dawn);
-            cam.backgroundColor = RenderSettings.fogColor = sky;
-            RenderSettings.ambientLight = Color.Lerp(new Color(0.045f, 0.05f, 0.07f), new Color(0.6f, 0.5f, 0.45f), dawn);
+            look = new Look(cam);
         }
 
         AudioSource Source(AudioClip clip, float volume)
@@ -112,7 +103,7 @@ namespace NightRide
 
         IEnumerator Intro()
         {
-            SetSky(0f);
+            look.SetDawn(0f);
             // 어두운 도로를 천천히 달리는 장면을 배경으로 깐다.
             hud = new HudState { Black = 0.55f };
             engine.volume = 0.2f;
@@ -178,10 +169,10 @@ namespace NightRide
                 if (left != null && ghost == null && t > 6.5f)
                 {
                     // 분명히 뒤에 두고 왔는데, 앞에 서 있다.
-                    Person p = Person.Build(kit, null, left.Face, Tell.None);
+                    Person p = Person.Build(kit, null, left.Face, Tell.None, Person.Pose.Stand);
                     p.Shine(true);
                     ghost = p.transform;
-                    ghost.position = new Vector3(2.5f, 1.65f, 75f);
+                    ghost.position = new Vector3(2.7f, p.Height - 0.115f, 75f);
                 }
                 if (carAhead != null) carAhead.position += Vector3.back * moved;
                 if (ghost != null) ghost.position += Vector3.back * moved;
@@ -217,8 +208,8 @@ namespace NightRide
 
         void PlaceBackPassenger()
         {
-            // 뒷좌석에서 앞좌석 사이로 몸을 내민다. 머리도 조금씩 기운다.
-            Vector3 near = new Vector3(0.02f, 1.24f, -0.3f);
+            // 침대칸에서 앞좌석 사이로 몸을 내민다. 머리도 조금씩 기운다.
+            Vector3 near = new Vector3(0.05f, 2.12f, -0.42f);
             inBack.transform.localPosition = Vector3.Lerp(Car.BackSeat, near, creep * creep);
             inBack.transform.localRotation = Quaternion.Euler(0, 180f, 35f * creep);
             inBack.Shine(creep > 0.35f);
@@ -237,8 +228,8 @@ namespace NightRide
             if (stop == Stop.Guest)
             {
                 Hitchhiker h = shift.Current;
-                atWindow = Person.Build(kit, spot, h.Face, h.Tell);
-                atWindow.transform.localPosition = Car.WindowFace + new Vector3(1.0f, 0.4f, 0f);
+                atWindow = Person.Build(kit, spot, h.Face, h.Tell, Person.Pose.Thumb);
+                atWindow.transform.localPosition = new Vector3(2.7f, atWindow.Height - 0.115f, 1.2f);
             }
             float before = 0f;
             yield return Tween(StopTime, p =>
@@ -263,8 +254,8 @@ namespace NightRide
             Destroy(inBack.gameObject);
             if (human) sfx.PlayOneShot(sounds.Coin);
             hud.Line = human ? "\"감사합니다.\" 기름값으로 $" + change + "를 받았다."
-                : change < 0 ? "뒷좌석이 비어 있다. 젖은 비늘 몇 장이 남아 있고, $" + -change + "가 사라졌다."
-                : "뒷좌석이 비어 있다. 젖은 비늘 몇 장만 남아 있다.";
+                : change < 0 ? "침대칸이 비어 있다. 젖은 비늘 몇 장이 남아 있고, $" + -change + "가 사라졌다."
+                : "침대칸이 비어 있다. 젖은 비늘 몇 장만 남아 있다.";
             yield return new WaitForSeconds(3f);
             hud.Line = "";
         }
@@ -313,10 +304,13 @@ namespace NightRide
             Hitchhiker h = shift.Current;
             Vector3 from = atWindow.transform.position;
             Quaternion turned = Quaternion.Euler(0, 90f, 0);
-            yield return Tween(1.2f, p =>
+            // 다가와서 발판을 딛고 올라선다.
+            atWindow.Take(Person.Pose.Stand);
+            yield return Tween(1.6f, p =>
             {
                 atWindow.transform.position = Vector3.Lerp(from, Car.WindowFace, Mathf.SmoothStep(0, 1, p));
-                atWindow.transform.rotation = Quaternion.Slerp(Quaternion.identity, turned, p);
+                atWindow.transform.rotation = Quaternion.Slerp(Quaternion.identity, turned, p * 1.5f);
+                if (p > 0.6f) atWindow.Take(Person.Pose.Look);
             });
             hud.Line = "(창문을 두드린다.)";
             sfx.PlayOneShot(sounds.Knock);
@@ -345,8 +339,7 @@ namespace NightRide
                 {
                     hud.WindowOpen = !hud.WindowOpen;
                     sfx.PlayOneShot(sounds.Crank);
-                    if (hud.WindowOpen) atWindow.PutHandsOnSill(kit, car.transform, Car.Sill, h.Face);
-                    else atWindow.HideHands();
+                    atWindow.Take(hud.WindowOpen ? Person.Pose.Sill : Person.Pose.Look);
                     hud.Line = hud.WindowOpen ? "\"저기요, 좀 태워 주시겠어요?\"" : "";
                 }
                 window = Mathf.MoveTowards(window, hud.WindowOpen ? 1f : 0f, Time.deltaTime / 0.6f);
@@ -410,6 +403,7 @@ namespace NightRide
                 inBack.transform.SetParent(car.transform, true);
                 Destroy(stop.gameObject);
                 atWindow = null;
+                inBack.Take(Person.Pose.Seat, true);
                 creep = 0f;
                 PlaceBackPassenger();
                 sfx.PlayOneShot(sounds.Door);
@@ -429,7 +423,6 @@ namespace NightRide
             hud.Inspecting = hud.WindowOpen = hud.LightOn = false;
             hud.Line = "";
             flashlight.enabled = false;
-            atWindow.HideHands();
             atWindow.SetLit(false);
             car.SetWindow(0f);
             car.SetFog(0f);
@@ -444,11 +437,12 @@ namespace NightRide
             sfx.PlayOneShot(sounds.Scream);
             // 사람 얼굴을 벗고 달려든다.
             Destroy(inBack.gameObject);
-            inBack = Person.Build(kit, cam.transform, Person.Reptile, Tell.None);
+            inBack = Person.Build(kit, cam.transform, shift.Missed[shift.Missed.Count - 1].Face, Tell.None, Person.Pose.Sill, true);
             inBack.transform.localPosition = new Vector3(0, -0.02f, 0.8f);
             car.SetDome(true);
             yield return Tween(0.8f, p =>
             {
+                inBack.OpenMouth(Mathf.Clamp01(p * 3f));
                 inBack.transform.localPosition = new Vector3(Mathf.Sin(p * 50f) * 0.02f, -0.02f, Mathf.Lerp(0.8f, 0.3f, p));
                 shake = 0.03f;
             });
@@ -465,7 +459,7 @@ namespace NightRide
             engine.volume = radio.volume = 0f;
             shake = 0f;
             if (inBack != null) Destroy(inBack.gameObject);
-            if (ending == Ending.Escaped) yield return Tween(4f, SetSky);
+            if (ending == Ending.Escaped) yield return Tween(4f, look.SetDawn);
             if (ending != Ending.Taken) yield return Tween(1.5f, p => hud.Black = p);
             ShowEnding(ending);
             yield return null;
@@ -487,7 +481,7 @@ namespace NightRide
             }
             else if (ending == Ending.Taken)
             {
-                hud.EndTitle = "뒷좌석";
+                hud.EndTitle = "침대칸";
                 hud.EndLead = shift.BrokeIn ? "창문을 너무 오래 열어 두었습니다. 그것은 렙틸리언이었습니다."
                     : "룸미러에서 눈을 뗀 사이 다가왔습니다. 그 승객은 렙틸리언이었습니다.";
                 hud.Evidence.Add(Evidence(missed[missed.Count - 1]));
@@ -529,9 +523,9 @@ namespace NightRide
 
         void LateUpdate()
         {
-            Vector2 look = PlayerInput.Look * (cam.fieldOfView / 65f);
-            yaw = Mathf.Clamp(yaw + look.x, -60f, 110f);
-            pitch = Mathf.Clamp(pitch - look.y, -35f, 40f);
+            Vector2 turn = PlayerInput.Look * (cam.fieldOfView / 65f);
+            yaw = Mathf.Clamp(yaw + turn.x, -60f, 110f);
+            pitch = Mathf.Clamp(pitch - turn.y, -35f, 40f);
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, PlayerInput.Zoom ? 26f : 65f, 1f - Mathf.Exp(-9f * Time.deltaTime));
             cam.transform.position = Car.Eye + Random.insideUnitSphere * shake;
             cam.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);

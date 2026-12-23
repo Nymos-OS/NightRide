@@ -17,11 +17,10 @@ namespace NightRide
         WrongCar            // 오는 길에 본 고장 난 차와 말이 다르다
     }
 
+    /// <summary>누구의 모습인지. Person.Cast의 순서다.</summary>
     public struct Face
     {
-        public int Skin, HairStyle, HairColor;
-        public bool Glasses, Mustache;
-        public float EyeGap, MouthWidth;
+        public int Who;
     }
 
     public sealed class Hitchhiker
@@ -84,6 +83,8 @@ namespace NightRide
 
         readonly Random rng;
         readonly List<Story> stories = new List<Story>();
+        const int Faces = 10;                // Person.Cast의 인원
+        readonly List<int> faces = new List<int>();
         public readonly List<Hitchhiker> Guests = new List<Hitchhiker>();
         /// <summary>각 손님을 만나기 직전 라디오에서 다루는 특징. 누가 그런지는 말하지 않는다.</summary>
         public readonly List<Tell> Broadcasts = new List<Tell>();
@@ -212,12 +213,14 @@ namespace NightRide
             return h;
         }
 
-        Face RandomFace() => new Face
+        // 하룻밤에 같은 얼굴이 두 번 나오지 않게 한 바퀴를 다 쓴 뒤에 다시 섞는다.
+        Face RandomFace()
         {
-            Skin = rng.Next(3), HairStyle = rng.Next(4), HairColor = rng.Next(4),
-            Glasses = rng.Next(3) == 0, Mustache = rng.Next(4) == 0,
-            EyeGap = 0.045f + 0.02f * (float)rng.NextDouble(), MouthWidth = 0.05f + 0.04f * (float)rng.NextDouble()
-        };
+            if (faces.Count == 0) { for (int i = 0; i < Faces; i++) faces.Add(i); Shuffle(faces); }
+            int who = faces[0];
+            faces.RemoveAt(0);
+            return new Face { Who = who };
+        }
 
         public void Accept()
         {
