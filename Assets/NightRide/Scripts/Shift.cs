@@ -29,6 +29,8 @@ namespace NightRide
         public Tell Tell;
         public Face Face;
         public string[] Answers;             // Shift.Questions와 같은 순서
+        public string Lie;                   // StoryBreaks일 때 앞뒤가 안 맞는 대답
+        public string SaidCar;               // 고장 났다고 말한 차의 색
         public int RoadsideCar = -1;         // 만나기 전에 지나치는 고장 난 차의 색. 없으면 -1
         public bool IsHuman => Tell == Tell.None;
     }
@@ -55,7 +57,7 @@ namespace NightRide
         };
 
         public static readonly string[] Questions = { "어디서 왔어요?", "어디까지 가요?", "이 시간에 왜 여기 있어요?", "일행은 없어요?" };
-        static readonly string[] CarColors = { "빨간", "파란", "노란" };
+        public static readonly string[] CarColors = { "빨간", "파란", "노란" };
         static readonly string[] Places = { "솔트 크리크", "데드 호스 모텔", "윌로 스프링스", "올드 마인 로드", "트레일러 파크", "수몰된 마을 입구" };
 
         sealed class Story
@@ -90,6 +92,11 @@ namespace NightRide
         public bool Taken { get; private set; }
         public Hitchhiker Passenger { get; private set; }
         Hitchhiker abandoned;
+        /// <summary>알아보지 못한 렙틸리언. 만난 순서대로.</summary>
+        public readonly List<Hitchhiker> Missed = new List<Hitchhiker>();
+        public int HumansLeft { get; private set; }
+        /// <summary>태우지 않았는데 열린 창문으로 들어왔다.</summary>
+        public bool BrokeIn { get; private set; }
         public int Fuel { get; private set; } = StartFuel;
         public bool Stranded { get; private set; }
         bool enRoute;
@@ -200,7 +207,8 @@ namespace NightRide
                 Places[rng.Next(Places.Length)] + "요. 거기까지만 부탁해요.",
                 story.Why, story.Company
             };
-            if (tell == Tell.StoryBreaks) h.Answers[story.LieAt] = story.Lie;
+            if (story.HasCar) h.SaidCar = CarColors[said];
+            if (tell == Tell.StoryBreaks) h.Lie = h.Answers[story.LieAt] = story.Lie;
             return h;
         }
 
@@ -211,11 +219,23 @@ namespace NightRide
             EyeGap = 0.045f + 0.02f * (float)rng.NextDouble(), MouthWidth = 0.05f + 0.04f * (float)rng.NextDouble()
         };
 
-        public void Accept() { Passenger = Current; Index++; }
+        public void Accept()
+        {
+            Passenger = Current;
+            if (!Current.IsHuman) Missed.Add(Current);
+            Index++;
+        }
+
+        public void BreakIn()
+        {
+            BrokeIn = true;
+            Missed.Add(Current);
+        }
 
         public void Refuse()
         {
             abandoned = Current.IsHuman ? Current : null;
+            if (Current.IsHuman) HumansLeft++;
             Index++;
         }
 

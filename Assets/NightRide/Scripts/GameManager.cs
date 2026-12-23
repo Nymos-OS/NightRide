@@ -371,6 +371,7 @@ namespace NightRide
                     if (openFor > openWindowLimit)
                     {
                         EndInspection();
+                        shift.BreakIn();
                         inBack = atWindow;
                         atWindow = null;
                         Transform place = inBack.transform.parent;
@@ -457,11 +458,43 @@ namespace NightRide
             if (ending == Ending.Escaped) yield return Tween(4f, SetSky);
             if (ending != Ending.Taken) yield return Tween(1.5f, p => black = p);
             title = ending == Ending.Escaped ? "주 경계를 넘었다" : ending == Ending.OutOfGas ? "기름이 떨어졌다" : "뒷좌석";
-            body = (ending == Ending.Escaped ? "해가 뜹니다. 이 도로를 벗어날 수 있습니다."
-                : ending == Ending.OutOfGas ? "엔진이 꺼졌습니다. 이제 당신이 갓길에 서서 엄지를 듭니다."
-                : "운전석은 비어 있고, 라디오는 아직 켜져 있습니다.") + "\n남은 돈: $" + shift.Money + "\n\n[Space] 다시 운전하기";
+            body = (ending == Ending.Escaped ? "해가 뜹니다. 이 도로를 벗어날 수 있습니다.\n남은 돈: $" + shift.Money : GameOverReason(ending))
+                + "\n\n[Space] 다시 운전하기";
             yield return null;
             while (!PlayerInput.Accept) yield return null;
+        }
+
+        string GameOverReason(Ending ending)
+        {
+            var missed = shift.Missed;
+            if (ending == Ending.Taken)
+            {
+                Hitchhiker killer = missed[missed.Count - 1];
+                return (shift.BrokeIn ? "창문을 너무 오래 열어 두었습니다. 그것은 렙틸리언이었습니다."
+                        : "룸미러에서 눈을 뗀 사이 다가왔습니다. 그 승객은 렙틸리언이었습니다.")
+                    + "\n\n놓친 단서\n" + Evidence(killer);
+            }
+            string text = "엔진이 꺼졌습니다. 이제 당신이 갓길에 서서 엄지를 듭니다.";
+            if (missed.Count > 0) text += "\n\n렙틸리언을 " + missed.Count + "번 태워 돈을 빼앗겼습니다. 놓친 단서";
+            foreach (Hitchhiker h in missed) text += "\n· " + Evidence(h);
+            if (shift.HumansLeft > 0) text += "\n\n진짜 사람은 " + shift.HumansLeft + "명 태우지 못했습니다.";
+            return text;
+        }
+
+        static string Evidence(Hitchhiker h)
+        {
+            switch (h.Tell)
+            {
+                case Tell.SidewaysBlink: return "눈꺼풀이 위아래가 아니라 옆에서 닫혔습니다.";
+                case Tell.SlitPupils: return "손전등을 얼굴에 비추면 동공이 세로로 갈라졌습니다.";
+                case Tell.ThreeFingers: return "창틀에 얹은 손의 손가락이 세 개였습니다.";
+                case Tell.NoBreath: return "창문을 닫고 있어도 유리에 김이 서리지 않았습니다.";
+                case Tell.MirrorShows: return "거울에는 초록색 본모습이 비쳤습니다.";
+                case Tell.SlipsWhenStartled: return "경적에 놀란 순간 초록색 본모습이 드러났습니다.";
+                case Tell.StoryBreaks: return "\"" + h.Lie + "\" 이 말은 다른 대답과 맞지 않았습니다.";
+                case Tell.WrongCar: return h.SaidCar + " 차라고 했지만, 오는 길에 본 차는 " + Shift.CarColors[h.RoadsideCar] + "색이었습니다.";
+                default: return "";
+            }
         }
 
         static IEnumerator Tween(float seconds, System.Action<float> step)
@@ -507,7 +540,7 @@ namespace NightRide
             }
             if (black > 0f) Fill(new Rect(0, 0, w, h), new Color(0, 0, 0, black));
             GUI.Label(new Rect(0, h * 0.18f, w, h * 0.15f), title, big);
-            GUI.Label(new Rect(0, h * 0.36f, w, h * 0.45f), body, sub);
+            GUI.Label(new Rect(w * 0.08f, h * 0.33f, w * 0.84f, h * 0.55f), body, sub);
         }
 
         void DrawFuel(float h)
