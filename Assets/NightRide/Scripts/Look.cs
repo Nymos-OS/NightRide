@@ -25,6 +25,9 @@ namespace NightRide
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = 0.011f;
+            // 씬 기본 하늘은 파란 낮 하늘이라 그대로 두면 밤에도 물체가 파랗게 반사한다.
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+            RenderSettings.customReflectionTexture = NightReflection();
             SetDawn(0f);
             DynamicGI.UpdateEnvironment();
             AddEffects();
@@ -40,6 +43,28 @@ namespace NightRide
             if (sky == null) return;
             sky.SetFloat("_Exposure", Mathf.Lerp(1f, 22f, dawn * dawn));
             sky.SetColor("_Tint", Color.Lerp(new Color(0.5f, 0.5f, 0.5f), new Color(0.62f, 0.48f, 0.42f), dawn));
+        }
+
+        // 어두운 땅, 희미한 지평선, 검푸른 하늘만 있는 반사용 큐브맵
+        static Cubemap NightReflection()
+        {
+            const int size = 16;
+            var ground = new Color(0.010f, 0.009f, 0.008f);
+            var horizon = new Color(0.045f, 0.040f, 0.042f);
+            var zenith = new Color(0.008f, 0.010f, 0.016f);
+            var map = new Cubemap(size, TextureFormat.RGBAHalf, true) { name = "NightReflection" };
+            for (int face = 0; face < 6; face++)
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) / size * 2f - 1f, v = 1f - (y + 0.5f) / size * 2f;
+                // 옆면은 v가 위쪽이고, 윗면과 아랫면은 거의 수직이다.
+                float up = (face == 2 ? 1f : face == 3 ? -1f : v) / Mathf.Sqrt(1f + u * u + v * v);
+                Color c = Color.Lerp(horizon, up > 0f ? zenith : ground, Mathf.Sqrt(Mathf.Abs(up)));
+                map.SetPixel((CubemapFace)face, x, y, c);
+            }
+            map.Apply(true);
+            return map;
         }
 
         void AddEffects()

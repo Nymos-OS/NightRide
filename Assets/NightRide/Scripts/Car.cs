@@ -63,7 +63,7 @@ namespace NightRide
             Vector3 lens = SideMirror + new Vector3(0.02f, 0.02f, -0.06f);
             AddMirror(kit, "SideMirror", SideMirror, new Vector2(0.20f, 0.36f), lens, Quaternion.LookRotation(OutsideFace(1.5f) - new Vector3(0f, Lift, 0f) - lens), 46f, 400, 720);
             // 거울 속 사람이 희미하게 보일 만큼만 밝힌다.
-            Kit.AddLight(LightType.Point, transform, new Vector3(1.75f, 2.1f, 0.95f), new Color(1f, 0.75f, 0.5f), 0.12f, 2.4f);
+            Kit.AddLight(LightType.Point, transform, new Vector3(1.75f, 2.1f, 0.95f), new Color(1f, 0.75f, 0.5f), 0.2f, 2.6f);
         }
 
         void BuildWindow(Kit kit)
