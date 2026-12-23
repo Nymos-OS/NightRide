@@ -34,10 +34,19 @@ namespace NightRide
         float yaw, pitch, shake, black = 1f, creep;
         bool inspecting, refueling, windowOpen;
         string title = "", body = "", subtitle = "", radioLine = "", notes = "";
-        GUIStyle big, text, sub;
+        // 스크립트를 다시 컴파일하면 유니티가 private GUIStyle을 빈 값으로 되살려 글자가 안 보이게 된다.
+        [System.NonSerialized] GUIStyle big, text, sub;
 
         void Awake()
         {
+            // 플레이 모드에 들어갈 때 씬을 다시 불러오지 않는 설정에서도 처음 상태로 시작한다.
+            big = text = sub = null;
+            shift = null;
+            black = 1f;
+            yaw = pitch = shake = creep = 0f;
+            inspecting = refueling = windowOpen = false;
+            title = body = subtitle = radioLine = notes = "";
+
             kit = new Kit();
             sounds = new SoundBank();
             road = Road.Build(kit);
