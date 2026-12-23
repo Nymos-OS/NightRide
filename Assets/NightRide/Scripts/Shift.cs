@@ -9,8 +9,8 @@ namespace NightRide
         None,
         SidewaysBlink,      // 눈꺼풀이 옆에서 닫힌다
         SlitPupils,         // 손전등을 비추면 동공이 세로로 갈라진다
-        ThreeFingers,       // 창문을 내리면 손을 얹는다
-        NoBreath,           // 창문을 닫아 두면 사람은 유리에 김이 서린다
+        ThreeFingers,       // 창문을 내리면 손을 들어 보인다
+        NoBreath,           // 추운 밤이라 사람은 입김이 난다
         MirrorShows,        // 거울에는 본모습이 비친다
         SlipsWhenStartled,  // 경적에 놀라면 잠깐 위장이 풀린다
         StoryBreaks,        // 대답끼리 모순된다

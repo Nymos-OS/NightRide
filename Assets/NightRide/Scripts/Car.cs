@@ -2,13 +2,15 @@ using UnityEngine;
 
 namespace NightRide
 {
-    /// <summary>트럭 운전실과 거울. 트럭은 원점에 고정되고 도로가 움직인다.</summary>
+    /// <summary>트럭 운전실과 거울. 트럭은 제자리에 고정되고 도로가 움직인다.</summary>
     public sealed class Car : MonoBehaviour
     {
+        /// <summary>운전실 바닥이 땅에서 더 올라간 높이. 아래 좌표는 모두 운전실 기준이다.</summary>
+        public const float Lift = 0.35f;
         public static readonly Vector3 Eye = new Vector3(-0.5f, 2.1f, 0f);
         public static readonly Vector3 Mirror = new Vector3(0f, 2.36f, 0.66f);
-        /// <summary>발판을 딛고 조수석 창틀을 잡은 사람의 얼굴. 모델의 손 위치가 여기에 맞춰져 있다.</summary>
-        public static readonly Vector3 WindowFace = new Vector3(1.32f, 1.78f, 0.12f);
+        /// <summary>조수석 쪽으로 몸을 기울여 창밖을 내려다볼 때의 눈.</summary>
+        public static readonly Vector3 LeanEye = new Vector3(0.15f, 2.3f, 0f);
         /// <summary>침대칸에 앉은 사람의 얼굴.</summary>
         public static readonly Vector3 BackSeat = new Vector3(0.1f, 2.12f, -1.25f);
 
@@ -21,12 +23,14 @@ namespace NightRide
         readonly System.Collections.Generic.List<RenderTexture> images = new System.Collections.Generic.List<RenderTexture>();
         Light dome;
         Transform glass;
-        Renderer fog;
-        Material fogMat;
+
+        /// <summary>조수석 문밖 땅에 선 사람의 얼굴(월드 좌표). height는 머리에서 발까지.</summary>
+        public static Vector3 OutsideFace(float height) => new Vector3(2.05f, height - 0.02f, 0.12f);
 
         public static Car Build(Kit kit)
         {
             var c = new GameObject("Car").AddComponent<Car>();
+            c.transform.position = new Vector3(0f, Lift, 0f);
             c.BuildBody(kit);
             c.BuildMirrors(kit);
             c.BuildWindow(kit);
@@ -44,7 +48,7 @@ namespace NightRide
                 head.spotAngle = 64f;
                 head.innerSpotAngle = 22f;
                 head.shadows = LightShadows.Soft;
-                head.transform.localRotation = Quaternion.LookRotation(new Vector3(s * 1.4f, -1.05f, 17f));
+                head.transform.localRotation = Quaternion.LookRotation(new Vector3(s * 1.4f, -1.40f, 17f));
             }
             // 천장등, 계기판 불빛, 침대칸의 작은 전구
             dome = Kit.AddLight(LightType.Point, t, new Vector3(0.35f, 2.45f, 0.1f), new Color(1f, 0.90f, 0.70f), 1.1f, 2.6f);
@@ -55,32 +59,22 @@ namespace NightRide
         void BuildMirrors(Kit kit)
         {
             AddMirror(kit, "RoomMirror", Mirror, new Vector2(0.40f, 0.13f), new Vector3(0f, 2.34f, 0.42f), Quaternion.Euler(9f, 180f, 0), 36f, 960, 312);
-            // 사이드미러는 창가에 선 사람의 옆모습을 비춘다.
+            // 사이드미러는 문밖에 선 사람의 옆모습을 비춘다.
             Vector3 lens = SideMirror + new Vector3(0.02f, 0.02f, -0.06f);
-            AddMirror(kit, "SideMirror", SideMirror, new Vector2(0.20f, 0.36f), lens, Quaternion.LookRotation(WindowFace + new Vector3(0.02f, -0.12f, 0) - lens), 62f, 400, 720);
+            AddMirror(kit, "SideMirror", SideMirror, new Vector2(0.20f, 0.36f), lens, Quaternion.LookRotation(OutsideFace(1.5f) - new Vector3(0f, Lift, 0f) - lens), 46f, 400, 720);
             // 거울 속 사람이 희미하게 보일 만큼만 밝힌다.
-            Kit.AddLight(LightType.Point, transform, new Vector3(1.75f, 2.35f, 0.95f), new Color(1f, 0.75f, 0.5f), 0.10f, 2.2f);
+            Kit.AddLight(LightType.Point, transform, new Vector3(1.75f, 2.1f, 0.95f), new Color(1f, 0.75f, 0.5f), 0.12f, 2.4f);
         }
 
         void BuildWindow(Kit kit)
         {
             glass = kit.Box("Glass", transform, Vector3.zero, new Vector3(0.012f, 0.93f, 1.50f), kit.Transparent("WindowGlass", new Color(0.55f, 0.65f, 0.7f, 0.08f))).transform;
-            fogMat = kit.Transparent("BreathFog", new Color(0.85f, 0.9f, 0.95f, 0f));
-            fog = kit.Shape(PrimitiveType.Sphere, "BreathFog", transform, new Vector3(1.0f, WindowFace.y - 0.02f, WindowFace.z), new Vector3(0.008f, 0.17f, 0.24f), fogMat).GetComponent<Renderer>();
-            glass.GetComponent<Renderer>().shadowCastingMode = fog.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            glass.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             SetWindow(0f);
-            SetFog(0f);
         }
 
         /// <summary>0은 닫힘, 1은 내려감.</summary>
         public void SetWindow(float open) => glass.localPosition = new Vector3(0.985f, 1.985f - 0.95f * open, 0.08f);
-
-        /// <summary>유리에 서린 김의 진하기.</summary>
-        public void SetFog(float amount)
-        {
-            fog.enabled = amount > 0.01f;
-            fogMat.color = new Color(0.85f, 0.9f, 0.95f, 0.6f * amount);
-        }
 
         public void SetDome(bool on) => dome.enabled = on;
 

@@ -6,11 +6,11 @@ namespace NightRide
     /// <summary>히치하이커. 로컬 -Z가 정면이고 머리 중심이 원점이다.</summary>
     public sealed class Person : MonoBehaviour
     {
-        public enum Pose { Look, Stand, Thumb, Sill, Seat }
+        public enum Pose { Look, Stand, Thumb, Wave, Seat, Grab }
 
         public static readonly string[] Cast = { "Dale", "June", "Walter", "Rosa", "Marcus", "Tom", "Bill", "Linda", "Ray", "Grace" };
 
-        static readonly Pose[] Shaped = { Pose.Stand, Pose.Thumb, Pose.Sill, Pose.Seat };
+        static readonly Pose[] Shaped = { Pose.Stand, Pose.Thumb, Pose.Wave, Pose.Seat, Pose.Grab };
 
         /// <summary>같은 자리에 겹쳐 둘 수 있는 몸 하나. 사람 모습이거나 본모습이다.</summary>
         sealed class Form
@@ -163,8 +163,9 @@ namespace NightRide
             }
             if (moved) ApplyPose();
 
-            // 서 있는 사람의 작은 흔들림. 창틀을 잡으면 거의 멈춘다.
-            float sway = (1f - 0.8f * weight[2]) * 0.006f, t = Time.time + phase;
+            // 서 있는 사람의 작은 흔들림
+            const float sway = 0.006f;
+            float t = Time.time + phase;
             foreach (Form f in forms) f.Root.localPosition = new Vector3(Mathf.Sin(t * 0.9f), Mathf.Sin(t * 1.7f) * 0.6f, Mathf.Sin(t * 0.6f)) * sway;
 
             Blink(flinching);

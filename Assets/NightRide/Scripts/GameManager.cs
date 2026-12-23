@@ -32,7 +32,7 @@ namespace NightRide
         Person atWindow, inBack;
         Station station;
 
-        float yaw, pitch, shake, creep;
+        float yaw, pitch, shake, creep, lean;
         [System.NonSerialized] HudState hud = new HudState();
 
         void Awake()
@@ -41,7 +41,7 @@ namespace NightRide
             Ui.Reset();
             hud = new HudState();
             shift = null;
-            yaw = pitch = shake = creep = 0f;
+            yaw = pitch = shake = creep = lean = 0f;
 
             kit = new Kit();
             sounds = new SoundBank();
@@ -54,7 +54,7 @@ namespace NightRide
             cam.farClipPlane = 130f;
             cam.cullingMask = ~(1 << Car.MirrorOnlyLayer);
 
-            flashlight = Kit.AddLight(LightType.Spot, cam.transform, new Vector3(0.14f, -0.08f, 0), new Color(1f, 0.96f, 0.86f), 2.2f, 14f);
+            flashlight = Kit.AddLight(LightType.Spot, cam.transform, new Vector3(0.14f, -0.08f, 0), new Color(1f, 0.96f, 0.86f), 3f, 14f);
             flashlight.spotAngle = 38f;
             flashlight.innerSpotAngle = 12f;
             flashlight.shadows = LightShadows.Soft;
@@ -304,15 +304,17 @@ namespace NightRide
             Hitchhiker h = shift.Current;
             Vector3 from = atWindow.transform.position;
             Quaternion turned = Quaternion.Euler(0, 90f, 0);
-            // 다가와서 발판을 딛고 올라선다.
+            // 문 앞까지 걸어와 높은 창문을 올려다본다.
+            Vector3 outside = Car.OutsideFace(atWindow.Height);
             atWindow.Take(Person.Pose.Stand);
             yield return Tween(1.6f, p =>
             {
-                atWindow.transform.position = Vector3.Lerp(from, Car.WindowFace, Mathf.SmoothStep(0, 1, p));
+                atWindow.transform.position = Vector3.Lerp(from, outside, Mathf.SmoothStep(0, 1, p));
                 atWindow.transform.rotation = Quaternion.Slerp(Quaternion.identity, turned, p * 1.5f);
                 if (p > 0.6f) atWindow.Take(Person.Pose.Look);
             });
-            hud.Line = "(창문을 두드린다.)";
+            hud.Line = "(문짝을 두드리고 올려다본다.)";
+            if (atWindow.Breathes) Breath.Attach(kit, atWindow.transform);
             sfx.PlayOneShot(sounds.Knock);
             hud.Inspecting = true;
             hud.Honked = false;
@@ -339,13 +341,11 @@ namespace NightRide
                 {
                     hud.WindowOpen = !hud.WindowOpen;
                     sfx.PlayOneShot(sounds.Crank);
-                    atWindow.Take(hud.WindowOpen ? Person.Pose.Sill : Person.Pose.Look);
+                    atWindow.Take(hud.WindowOpen ? Person.Pose.Wave : Person.Pose.Look);
                     hud.Line = hud.WindowOpen ? "\"저기요, 좀 태워 주시겠어요?\"" : "";
                 }
                 window = Mathf.MoveTowards(window, hud.WindowOpen ? 1f : 0f, Time.deltaTime / 0.6f);
                 car.SetWindow(window);
-                float puff = Mathf.Max(0f, Mathf.Sin(waited * 2f));
-                car.SetFog(atWindow.Breathes && window == 0f ? puff : 0f);
 
                 int q = PlayerInput.Question;
                 if (q >= 0 && hud.WindowOpen) hud.Asked[q] = true;
@@ -367,9 +367,9 @@ namespace NightRide
                 }
                 else if (hud.WindowOpen)
                 {
-                    // 창문이 열려 있는 동안 조금씩 안으로 들어온다.
+                    // 창문이 열려 있는 동안 조금씩 다가오며 발판을 딛고 올라온다.
                     openFor += Time.deltaTime;
-                    atWindow.transform.position += Vector3.left * (0.22f / openWindowLimit) * Time.deltaTime;
+                    atWindow.transform.position += new Vector3(-0.55f, 0.25f, 0f) * (Time.deltaTime / openWindowLimit);
                     breath.volume = 0.5f * openFor / openWindowLimit;
                     if (openFor > openWindowLimit)
                     {
@@ -425,7 +425,7 @@ namespace NightRide
             flashlight.enabled = false;
             atWindow.SetLit(false);
             car.SetWindow(0f);
-            car.SetFog(0f);
+            Breath.Detach(atWindow.transform);
             breath.volume = 0f;
         }
 
@@ -437,7 +437,7 @@ namespace NightRide
             sfx.PlayOneShot(sounds.Scream);
             // 사람 얼굴을 벗고 달려든다.
             Destroy(inBack.gameObject);
-            inBack = Person.Build(kit, cam.transform, shift.Missed[shift.Missed.Count - 1].Face, Tell.None, Person.Pose.Sill, true);
+            inBack = Person.Build(kit, cam.transform, shift.Missed[shift.Missed.Count - 1].Face, Tell.None, Person.Pose.Grab, true);
             inBack.transform.localPosition = new Vector3(0, -0.02f, 0.8f);
             car.SetDome(true);
             yield return Tween(0.8f, p =>
@@ -501,8 +501,8 @@ namespace NightRide
             {
                 case Tell.SidewaysBlink: return "눈꺼풀이 위아래가 아니라 옆에서 닫혔습니다.";
                 case Tell.SlitPupils: return "손전등을 얼굴에 비추면 동공이 세로로 갈라졌습니다.";
-                case Tell.ThreeFingers: return "창틀에 얹은 손의 손가락이 세 개였습니다.";
-                case Tell.NoBreath: return "창문을 닫고 있어도 유리에 김이 서리지 않았습니다.";
+                case Tell.ThreeFingers: return "들어 보인 손의 손가락이 세 개였습니다.";
+                case Tell.NoBreath: return "추운 밤인데도 입김이 나지 않았습니다.";
                 case Tell.MirrorShows: return "거울에는 초록색 본모습이 비쳤습니다.";
                 case Tell.SlipsWhenStartled: return "경적에 놀란 순간 초록색 본모습이 드러났습니다.";
                 case Tell.StoryBreaks: return "\"" + h.Lie + "\" 이 말은 다른 대답과 맞지 않았습니다.";
@@ -527,7 +527,11 @@ namespace NightRide
             yaw = Mathf.Clamp(yaw + turn.x, -60f, 110f);
             pitch = Mathf.Clamp(pitch - turn.y, -35f, 40f);
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, PlayerInput.Zoom ? 26f : 65f, 1f - Mathf.Exp(-9f * Time.deltaTime));
-            cam.transform.position = Car.Eye + Random.insideUnitSphere * shake;
+            // 창밖 사람을 볼 때는 조수석 쪽으로 몸을 기울여 내려다본다.
+            float wanted = hud.Inspecting ? Mathf.InverseLerp(25f, 60f, yaw) : 0f;
+            lean = Mathf.MoveTowards(lean, wanted, 2.5f * Time.deltaTime);
+            Vector3 eye = Vector3.Lerp(Car.Eye, Car.LeanEye, Mathf.SmoothStep(0f, 1f, lean));
+            cam.transform.position = car.transform.TransformPoint(eye) + Random.insideUnitSphere * shake;
             cam.transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
         }
 
