@@ -227,14 +227,26 @@ namespace NightRide
             Ui.Text("라디오에서 들은 얘기", Typeface.Pen, 50, Ink, x + pad, y + 48, w - pad * 2, 64, TextAnchor.MiddleLeft);
             float cy = y + 132;
             if (s.Notes.Count == 0) Ui.Text("아직 들은 게 없다.", Typeface.Pen, 34, Fade(Ink, 0.7f), x + pad, cy, w - pad - 30, 50);
+            // 많이 적힐수록 글씨를 줄여 아래 주의 사항과 겹치지 않게 한다.
+            int size = 34;
+            while (size > 22 && NotesHeight(s, size, w - pad - 60) > h - 132 - 122) size -= 2;
             foreach (string note in s.Notes)
             {
-                float nh = Ui.TextHeight(note, Typeface.Pen, 34, w - pad - 60);
-                Ui.Text("-", Typeface.Pen, 34, Ink, x + pad, cy, 24, 44);
-                Ui.Text(note, Typeface.Pen, 34, Ink, x + pad + 24, cy, w - pad - 60, nh + 6);
+                float nh = Ui.TextHeight(note, Typeface.Pen, size, w - pad - 60);
+                Ui.Text("-", Typeface.Pen, size, Ink, x + pad, cy, 24, 44);
+                Ui.Text(note, Typeface.Pen, size, Ink, x + pad + 24, cy, w - pad - 60, nh + 6);
                 cy += nh + 8;
             }
-            Ui.Text("창문은 오래 열어 두지 말 것. 경적은 한 번만!", Typeface.Pen, 34, new Color(0.68f, 0.15f, 0.12f), x + pad, y + h - 62, w - pad - 20, 48, TextAnchor.MiddleLeft);
+            var red = new Color(0.68f, 0.15f, 0.12f);
+            Ui.Text("창문은 오래 열어 두지 말 것. 경적은 한 번만!", Typeface.Pen, 34, red, x + pad, y + h - 106, w - pad - 20, 48, TextAnchor.MiddleLeft);
+            Ui.Text("뒤에서 숨소리가 나면 룸미러만 볼 것!", Typeface.Pen, 34, red, x + pad, y + h - 62, w - pad - 20, 48, TextAnchor.MiddleLeft);
+        }
+
+        static float NotesHeight(HudState s, int size, float width)
+        {
+            float total = 0f;
+            foreach (string note in s.Notes) total += Ui.TextHeight(note, Typeface.Pen, size, width) + 8f;
+            return total;
         }
 
         // ---------- 시작과 끝 ----------

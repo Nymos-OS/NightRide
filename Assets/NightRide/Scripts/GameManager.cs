@@ -162,7 +162,7 @@ namespace NightRide
             }
             else broadcast = Interludes[Random.Range(0, Interludes.Length)];
             creep = 0f;
-            bool ghostSeen = false;
+            bool ghostSeen = false, warned = false;
 
             for (float t = 0f; t < driveTime; t += Time.deltaTime)
             {
@@ -205,13 +205,16 @@ namespace NightRide
                     creep = Mathf.Clamp01(creep + (WatchingMirror ? -0.05f : 1f / creepTime) * Time.deltaTime);
                     PlaceBackPassenger();
                     mixer.Dread = Mathf.Max(0.01f, creep);
+                    // 처음 태운 밤에만 살아남는 법을 알려 준다.
+                    if (shift.Missed.Count == 1 && creep > 0.12f) warned = true;
+                    if (warned) hud.Line = WatchingMirror ? "(눈이 마주치자 멈췄다. 룸미러에서 눈을 떼면 안 된다.)" : "(뒤에서 숨소리가 다가온다. 룸미러를 봐야 한다!)";
                     if (creep >= 1f) break;
                 }
                 yield return null;
             }
             mixer.Dread = 0f;
             mixer.OnAir = false;
-            hud.Radio = "";
+            hud.Radio = hud.Line = "";
             if (carAhead != null) Destroy(carAhead.gameObject);
             if (ghost != null) Destroy(ghost.gameObject);
             if (creep >= 1f) yield return Caught();
@@ -620,7 +623,7 @@ namespace NightRide
             {
                 hud.EndTitle = "침대칸";
                 hud.EndLead = shift.BrokeIn ? "창문을 너무 오래 열어 두었습니다. 그것은 렙틸리언이었습니다."
-                    : "룸미러에서 눈을 뗀 사이 다가왔습니다. 그 승객은 렙틸리언이었습니다.";
+                    : "룸미러에서 눈을 뗀 사이 다가왔습니다. 계속 보고 있으면 움직이지 못합니다.";
                 hud.Evidence.Add(Evidence(missed[missed.Count - 1]));
             }
             else
