@@ -19,6 +19,8 @@ namespace NightRide
         public bool AtStation;
         /// <summary>태운 것이 다가온 정도(0~1). 숨소리와 심장 소리가 커진다.</summary>
         public float Dread;
+        /// <summary>룸미러로 눈이 마주친 동안 숨을 참는다.</summary>
+        public bool HoldsBreath;
         /// <summary>창밖에서 들리는 숨소리(0~1).</summary>
         public float BreathOutside;
         /// <summary>모든 반복 음을 끊는다.</summary>
@@ -102,7 +104,7 @@ namespace NightRide
             Fade(hum, AtStation ? 0.7f : 0f, 0.6f);
 
             breath.panStereo = BreathOutside > 0f ? 0.45f : 0f;
-            Fade(breath, Mathf.Max(0.55f * BreathOutside, Dread > 0f ? 0.10f + 0.75f * Dread : 0f), 1.5f);
+            Fade(breath, Mathf.Max(0.55f * BreathOutside, Dread > 0f && !HoldsBreath ? 0.10f + 0.75f * Dread : 0f), 1.5f);
             heart.pitch = 0.9f + 0.5f * Dread;
             Fade(heart, 0.9f * Mathf.InverseLerp(0.25f, 1f, Dread), 1f);
             Fade(drone, 0.05f + 0.55f * Dread, 0.5f);

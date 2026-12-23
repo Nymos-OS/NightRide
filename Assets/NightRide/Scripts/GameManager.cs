@@ -134,6 +134,9 @@ namespace NightRide
             }
         }
 
+        // 첫 주유소로 가는 길에는 항상 이 제보가 나온다. 룸미러 규칙의 은근한 힌트다.
+        const string MirrorStory = "'룸미러로 눈이 마주쳤는데, 그놈이 숨도 안 쉬고 가만히 있더라고요. 제가 앞을 볼 때까지요.'";
+
         static readonly string[] Interludes =
         {
             "'1934년에 로스앤젤레스 지하를 판 사람이 있어요. 도마뱀 인간의 도시를 찾겠다고요.'",
@@ -160,9 +163,10 @@ namespace NightRide
                 broadcast = Rumor(shift.Broadcasts[shift.Index]);
                 heard = broadcast;
             }
-            else broadcast = Interludes[Random.Range(0, Interludes.Length)];
+            else broadcast = shift.Index <= 3 ? MirrorStory : Interludes[Random.Range(0, Interludes.Length)];
             creep = 0f;
-            bool ghostSeen = false, warned = false;
+            bool ghostSeen = false;
+            float creakAt = -1f;
 
             for (float t = 0f; t < driveTime; t += Time.deltaTime)
             {
@@ -205,14 +209,16 @@ namespace NightRide
                     creep = Mathf.Clamp01(creep + (WatchingMirror ? -0.05f : 1f / creepTime) * Time.deltaTime);
                     PlaceBackPassenger();
                     mixer.Dread = Mathf.Max(0.01f, creep);
-                    // 처음 태운 밤에만 살아남는 법을 알려 준다.
-                    if (shift.Missed.Count == 1 && creep > 0.12f) warned = true;
-                    if (warned) hud.Line = WatchingMirror ? "(눈이 마주치자 멈췄다. 룸미러에서 눈을 떼면 안 된다.)" : "(뒤에서 숨소리가 다가온다. 룸미러를 봐야 한다!)";
+                    // 규칙은 말해 주지 않는다. 룸미러를 보는 동안 숨소리가 끊기는 것으로 알아채게 한다.
+                    mixer.HoldsBreath = WatchingMirror;
+                    if (creakAt < 0f && creep > 0.12f) creakAt = t;
+                    hud.Line = creakAt >= 0f && t < creakAt + 2.5f ? "(뒤에서 시트가 삐걱거린다.)" : "";
                     if (creep >= 1f) break;
                 }
                 yield return null;
             }
             mixer.Dread = 0f;
+            mixer.HoldsBreath = false;
             mixer.OnAir = false;
             hud.Radio = hud.Line = "";
             if (carAhead != null) Destroy(carAhead.gameObject);
@@ -623,7 +629,7 @@ namespace NightRide
             {
                 hud.EndTitle = "침대칸";
                 hud.EndLead = shift.BrokeIn ? "창문을 너무 오래 열어 두었습니다. 그것은 렙틸리언이었습니다."
-                    : "룸미러에서 눈을 뗀 사이 다가왔습니다. 계속 보고 있으면 움직이지 못합니다.";
+                    : "룸미러에서 눈을 뗀 사이 다가왔습니다. 그 승객은 렙틸리언이었습니다.";
                 hud.Evidence.Add(Evidence(missed[missed.Count - 1]));
             }
             else
