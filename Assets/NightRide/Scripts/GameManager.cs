@@ -93,8 +93,6 @@ namespace NightRide
 
         IEnumerator Start()
         {
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
             while (true)
             {
                 shift = null;
@@ -114,6 +112,12 @@ namespace NightRide
             }
         }
 
+        static void ShowCursor(bool on)
+        {
+            Cursor.lockState = on ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = on;
+        }
+
         IEnumerator Intro()
         {
             look.SetDawn(0f);
@@ -123,11 +127,13 @@ namespace NightRide
             mixer.Running = true;
             mixer.Speed = 0.4f;
             yield return null;
-            while (!PlayerInput.Accept)
+            ShowCursor(true);
+            yaw = pitch = 0f;
+            while (!PlayerInput.Accept && !(PlayerInput.Click && hud.Pointed == HudState.StartButton))
             {
-                if (PlayerInput.NextLanguage)
+                if (PlayerInput.Click && hud.Pointed >= 0 && hud.Pointed != language)
                 {
-                    SetLanguage((language + 1) % languageNames.Length);
+                    SetLanguage(hud.Pointed);
                     PlayerPrefs.SetString(LanguageKey, LanguageCode);
                     PlayerPrefs.Save();
                     hud.Language = language;
@@ -136,6 +142,7 @@ namespace NightRide
                 road.Advance(speed * 0.4f * Time.deltaTime);
                 yield return null;
             }
+            ShowCursor(false);
             mixer.Play(sounds.Click);
             hud.Screen = HudScreen.Play;
             yield return Tween(1.2f, p => hud.Black = 0.55f * (1f - p));
@@ -709,7 +716,8 @@ namespace NightRide
 
         void LateUpdate()
         {
-            Vector2 turn = PlayerInput.Look * (cam.fieldOfView / 65f);
+            // 타이틀에서는 마우스로 버튼을 고르므로 시선을 움직이지 않는다.
+            Vector2 turn = hud.Screen == HudScreen.Title ? Vector2.zero : PlayerInput.Look * (cam.fieldOfView / 65f);
             yaw = Mathf.Clamp(yaw + turn.x, -60f, 110f);
             pitch = Mathf.Clamp(pitch - turn.y, -35f, 40f);
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, PlayerInput.Zoom ? (hud.Inspecting ? 9f : 26f) : 65f, 1f - Mathf.Exp(-9f * Time.deltaTime));

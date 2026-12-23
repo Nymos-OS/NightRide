@@ -17,6 +17,9 @@ namespace NightRide
         // 타이틀의 언어 목록과 지금 고른 번호
         public string[] Languages = new string[0];
         public int Language;
+        /// <summary>마우스가 가리키는 것. 0 이상이면 언어 번호다.</summary>
+        public int Pointed = Nothing;
+        public const int Nothing = -1, StartButton = -2;
 
         // 라디오와 대사
         public string Radio = "", Line = "";
@@ -284,14 +287,25 @@ namespace NightRide
                 y += 62;
             }
             Ui.Text(Lang.T("한 명에 ${0}, 기름 한 칸에 ${1}", Shift.Fare, Shift.FuelPrice), Typeface.Body, 26, Muted, x + 24, y + 6, 800, 40, TextAnchor.MiddleLeft);
-            LeftButton("Space", Lang.T("출발"), x, 840);
+            s.Pointed = LeftButton("Space", Lang.T("출발"), x, 840) ? HudState.StartButton : HudState.Nothing;
+            DrawLanguages(s, x, 936);
+        }
 
-            float lx = x + Keycap("L", Lang.T("언어"), x, 936, false);
+        // 언어 이름이 나란히 붙은 토글. 고른 쪽이 채워진다.
+        static void DrawLanguages(HudState s, float x, float y)
+        {
+            const float h = 48f, pad = 26f;
+            float left = x;
             for (int i = 0; i < s.Languages.Length; i++)
             {
-                Ui.Text(s.Languages[i], Typeface.Bold, 22, i == s.Language ? Amber : Fade(Muted, 0.7f), lx, 936, 200, 38, TextAnchor.MiddleLeft);
-                lx += Ui.TextWidth(s.Languages[i], Typeface.Bold, 22) + 26f;
+                float text = Ui.TextWidth(s.Languages[i], Typeface.Bold, 24), w = text + pad * 2f;
+                bool on = i == s.Language, hover = Ui.Hover(x, y, w, h);
+                if (hover) s.Pointed = i;
+                Ui.Box(x, y, w, h, on ? Amber : hover ? new Color(1f, 1f, 1f, 0.16f) : Panel);
+                Ui.Text(s.Languages[i], Typeface.Bold, 24, on ? new Color(0.08f, 0.05f, 0.02f) : hover ? Cream : Muted, x + pad, y, text + 6, h, TextAnchor.MiddleLeft);
+                x += w;
             }
+            Ui.Outline(left, y, x - left, h, 2, Fade(Cream, 0.6f));
         }
 
         static void DrawEnd(HudState s)
@@ -319,10 +333,14 @@ namespace NightRide
             LeftButton("Space", Lang.T("다시 운전하기"), x, 910);
         }
 
-        static void LeftButton(string key, string label, float x, float y)
+        // 마우스가 위에 있으면 true
+        static bool LeftButton(string key, string label, float x, float y)
         {
             float w = Ui.TextWidth(key, Typeface.Bold, 20) + Ui.TextWidth(label, Typeface.Title, 30) + 62f;
             Button(key, label, x + w, y, true);
+            bool hover = Ui.Hover(x, y, w, 62);
+            if (hover) Ui.Outline(x - 5, y - 5, w + 10, 72, 2, Cream);
+            return hover;
         }
     }
 }

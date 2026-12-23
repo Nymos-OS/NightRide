@@ -37,6 +37,13 @@ namespace NightRide
             return t;
         }
 
+        /// <summary>마우스가 이 칸 위에 있는지.</summary>
+        public static bool Hover(float x, float y, float w, float h)
+        {
+            Vector2 p = PlayerInput.Pointer;
+            return Px(x, y, w, h).Contains(new Vector2(p.x, Screen.height - p.y));
+        }
+
         static Rect Px(float x, float y, float w, float h)
         {
             float s = Scale;

@@ -17,8 +17,6 @@
 = ${0} per rider, ${1} per bar of gas
 출발
 = Drive
-언어
-= Language
 
 # 계기판
 메모
