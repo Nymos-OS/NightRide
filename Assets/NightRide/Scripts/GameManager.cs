@@ -121,17 +121,28 @@ namespace NightRide
         // 실제로 전해지는 렙틸리언 목격담과 음모론을 제보 형식으로 옮겼다. 확인 방법은 말하지 않는다.
         static string Rumor(Tell tell)
         {
+            string[] calls = Calls(tell);
+            return calls[Random.Range(0, calls.Length)];
+        }
+
+        static string[] Calls(Tell tell)
+        {
             switch (tell)
             {
-                case Tell.SidewaysBlink: return "'눈꺼풀이 위아래가 아니라 옆에서 닫혔어요. 분명히 봤습니다.'";
-                case Tell.SlitPupils: return "'빛이 닿으니까 동공이 세로로 쭉 갈라지더라고요. 뱀처럼요.'";
-                case Tell.ThreeFingers: return "'늪에서 제 차에 올라탄 놈은 손가락이 세 개였습니다.'";
-                case Tell.NoBreath: return "'그것들은 피가 차갑습니다. 몸에 온기라는 게 없어요.'";
-                case Tell.MirrorShows: return "'사람 눈은 속여도 거울이랑 카메라는 못 속인답니다.'";
-                case Tell.SlipsWhenStartled: return "'깜짝 놀라면 가죽이 풀려요. 아주 잠깐, 살갗이 초록색이 됩니다.'";
-                case Tell.StoryBreaks: return "'말은 그럴듯한데 감정이 없어요. 오래 얘기하면 앞뒤가 틀어집니다.'";
-                case Tell.WrongCar: return "'길에서 본 걸로 사연을 꾸며내요. 그런데 색을 자꾸 틀리더군요.'";
-                default: return "";
+                case Tell.SidewaysBlink: return new[] { "'눈꺼풀이 위아래가 아니라 옆에서 닫혔어요. 분명히 봤습니다.'", "'눈 위로 뿌연 막이 옆으로 지나갔어요. 악어처럼요.'" };
+                case Tell.SlitPupils: return new[] { "'빛이 닿으니까 동공이 세로로 쭉 갈라지더라고요. 뱀처럼요.'", "'차 불빛을 받더니 눈이 노랗게 변하면서 고양이 눈이 됐어요.'" };
+                case Tell.ThreeFingers: return new[] { "'늪에서 제 차에 올라탄 놈은 손가락이 세 개였습니다.'", "'차 지붕에 긁힌 자국이 났는데, 전부 세 줄이었어요.'" };
+                case Tell.NoBreath: return new[] { "'그것들은 피가 차갑습니다. 몸에 온기라는 게 없어요.'", "'그 추운 밤에 제 입김만 났어요. 그 사람은 아니었고요.'" };
+                case Tell.MirrorShows: return new[] { "'사람 눈은 속여도 거울이랑 카메라는 못 속인답니다.'", "'사진을 현상했더니 제 옆에 사람이 아닌 게 찍혀 있었어요.'" };
+                case Tell.SlipsWhenStartled: return new[] { "'깜짝 놀라면 가죽이 풀려요. 아주 잠깐, 살갗이 초록색이 됩니다.'", "'천둥이 치는 순간 얼굴이 바뀌었어요. 눈 깜짝할 새 돌아왔지만요.'" };
+                case Tell.StoryBreaks: return new[] { "'말은 그럴듯한데 감정이 없어요. 오래 얘기하면 앞뒤가 틀어집니다.'", "'질문을 여러 개 해 보세요. 외운 이야기라서 금방 꼬입니다.'" };
+                case Tell.WrongCar: return new[] { "'길에서 본 걸로 사연을 꾸며내요. 그런데 색을 자꾸 틀리더군요.'", "'그것들은 색을 우리처럼 못 봐요. 빨간색을 파란색이라고 하더라니까요.'" };
+                case Tell.NeverBlinks: return new[] { "'한참을 쳐다보는데 눈을 한 번도 안 감더라고요.'", "'그 눈을 보고 있으면 몸이 굳어요. 절대 깜빡이질 않거든요.'" };
+                case Tell.EyesGlow: return new[] { "'불을 끄니까 어둠 속에 빨간 눈 두 개가 떠 있었습니다.'", "'밝을 때는 멀쩡했어요. 캄캄해지니까 눈이 빛나더군요.'" };
+                case Tell.LipsStill: return new[] { "'목소리가 들리는데 입은 다물고 있었어요. 머릿속에 대고 말한 겁니다.'", "'대답은 하는데 입술이 안 움직여요. 저는 그걸 나중에야 깨달았죠.'" };
+                case Tell.RadioStatic: return new[] { "'그게 다가오니까 라디오가 지직거리고 계기판 불이 껌뻑였어요.'", "'옆에 서 있기만 해도 전기가 이상해집니다. 불빛부터 흔들려요.'" };
+                case Tell.KnowsTooMuch: return new[] { "'말한 적도 없는데 제 사정을 다 알고 있었어요.'", "'생각을 읽습니다. 제가 막 떠올린 걸 먼저 말하더라고요.'" };
+                default: return new[] { "" };
             }
         }
 
@@ -140,7 +151,11 @@ namespace NightRide
             "'1934년에 로스앤젤레스 지하를 판 사람이 있어요. 도마뱀 인간의 도시를 찾겠다고요.'",
             "'67년 네브래스카의 그 경찰관 기억하십니까? 날개 달린 뱀 문장을 봤다던.'",
             "'제보자분, 듣고 계십니까? ...끊어졌네요. 다음 전화 받겠습니다.'",
-            "'헨더슨에서는 창밖에 금색 눈이 서 있었답니다. 여기서 멀지 않죠.'"
+            "'헨더슨에서는 창밖에 금색 눈이 서 있었답니다. 여기서 멀지 않죠.'",
+            "'이 번호로 자꾸 숨소리만 내는 분, 이제 그만 전화하세요.'",
+            "'오늘 밤 기온이 영하로 떨어집니다. 갓길에 서 계신 분들, 조심하십시오.'",
+            "'어떤 분이 물으셨어요. 왜 하필 히치하이커냐고요. 차가 따뜻하니까요.'",
+            "'방금 95번 도로에서 전화가 왔습니다. 태운 사람이 사라졌답니다.'"
         };
 
         IEnumerator Drive()
@@ -336,6 +351,12 @@ namespace NightRide
                 }
                 Vector3 toFace = atWindow.transform.position - cam.transform.position;
                 atWindow.SetLit(flashlight.enabled && Vector3.Angle(cam.transform.forward, toFace) < 11f);
+                if (h.Tell == Tell.EyesGlow) atWindow.Shine(!flashlight.enabled, Person.RedShine);
+                if (h.Tell == Tell.RadioStatic)
+                {
+                    float burst = car.Flicker();
+                    radio.volume = Mathf.Lerp(0.06f, 0.5f, burst);
+                }
 
                 if (PlayerInput.Window)
                 {
@@ -343,12 +364,14 @@ namespace NightRide
                     sfx.PlayOneShot(sounds.Crank);
                     atWindow.Take(hud.WindowOpen ? Person.Pose.Wave : Person.Pose.Look);
                     hud.Line = hud.WindowOpen ? "\"저기요, 좀 태워 주시겠어요?\"" : "";
+                    atWindow.Talk(hud.WindowOpen ? 1.4f : 0f);
                 }
                 window = Mathf.MoveTowards(window, hud.WindowOpen ? 1f : 0f, Time.deltaTime / 0.6f);
                 car.SetWindow(window);
 
                 int q = PlayerInput.Question;
                 if (q >= 0 && hud.WindowOpen) hud.Asked[q] = true;
+                if (q >= 0 && hud.WindowOpen) atWindow.Talk(h.Answers[q].Length * 0.075f);
                 if (q >= 0) hud.Line = hud.WindowOpen ? "\"" + h.Answers[q] + "\"" : "(유리 너머로 입만 움직인다. 들리지 않는다.)";
 
                 if (PlayerInput.Horn)
@@ -424,6 +447,10 @@ namespace NightRide
             hud.Line = "";
             flashlight.enabled = false;
             atWindow.SetLit(false);
+            atWindow.Shine(false);
+            atWindow.Talk(0f);
+            car.Steady();
+            radio.volume = 0.08f;
             car.SetWindow(0f);
             Breath.Detach(atWindow.transform);
             breath.volume = 0f;
@@ -506,6 +533,11 @@ namespace NightRide
                 case Tell.MirrorShows: return "거울에는 초록색 본모습이 비쳤습니다.";
                 case Tell.SlipsWhenStartled: return "경적에 놀란 순간 초록색 본모습이 드러났습니다.";
                 case Tell.StoryBreaks: return "\"" + h.Lie + "\" 이 말은 다른 대답과 맞지 않았습니다.";
+                case Tell.NeverBlinks: return "눈을 한 번도 깜빡이지 않았습니다.";
+                case Tell.EyesGlow: return "손전등을 끄면 눈이 붉게 빛났습니다.";
+                case Tell.LipsStill: return "대답하는 동안 입이 움직이지 않았습니다.";
+                case Tell.RadioStatic: return "다가오자 라디오가 지직거리고 계기판 불빛이 흔들렸습니다.";
+                case Tell.KnowsTooMuch: return "\"" + h.Lie + "\" 말해 준 적 없는 것을 알고 있었습니다.";
                 case Tell.WrongCar: return h.SaidCar + " 차라고 했지만, 오는 길에 본 차는 " + Shift.CarColors[h.RoadsideCar] + "색이었습니다.";
                 default: return "";
             }
@@ -526,7 +558,7 @@ namespace NightRide
             Vector2 turn = PlayerInput.Look * (cam.fieldOfView / 65f);
             yaw = Mathf.Clamp(yaw + turn.x, -60f, 110f);
             pitch = Mathf.Clamp(pitch - turn.y, -35f, 40f);
-            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, PlayerInput.Zoom ? 26f : 65f, 1f - Mathf.Exp(-9f * Time.deltaTime));
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, PlayerInput.Zoom ? (hud.Inspecting ? 9f : 26f) : 65f, 1f - Mathf.Exp(-9f * Time.deltaTime));
             // 창밖 사람을 볼 때는 조수석 쪽으로 몸을 기울여 내려다본다.
             float wanted = hud.Inspecting ? Mathf.InverseLerp(25f, 60f, yaw) : 0f;
             lean = Mathf.MoveTowards(lean, wanted, 2.5f * Time.deltaTime);

@@ -32,7 +32,8 @@ namespace NightRide
         Form skin, truth;
         Tell tell;
         Pose pose;
-        float nextBlink, flinchUntil, phase;
+        float nextBlink, flinchUntil, phase, slitAt, talkUntil;
+        bool wasLit, talking;
         Vector3 joltNow;
 
         /// <summary>머리 중심에서 발바닥까지의 거리.</summary>
@@ -107,16 +108,28 @@ namespace NightRide
             }
         }
 
-        /// <summary>손전등이 얼굴에 닿았을 때만 동공이 갈라지는 개체가 드러난다.</summary>
+        /// <summary>손전등이 얼굴에 닿으면 홍채가 노랗게 변하고 동공이 세로로 갈라진다.</summary>
         public void SetLit(bool lit)
         {
-            if (tell != Tell.SlitPupils || skin.Eyes == null) return;
-            string wanted = lit ? skin.EyeInfo.slit : skin.EyeInfo.tex;
-            if (skin.Eyes.mainTexture == null || skin.Eyes.mainTexture.name != wanted) skin.Eyes.mainTexture = Art.Texture(wanted);
+            if (tell != Tell.SlitPupils || skin.Eyes == null || lit == wasLit) return;
+            wasLit = lit;
+            slitAt = Time.time;
+            ShowEyes(lit ? "slit_open" : skin.EyeInfo.tex, lit);
         }
 
+        void ShowEyes(string texture, bool bright)
+        {
+            skin.Eyes.mainTexture = Art.Texture(texture);
+            Shine(bright, new Color(0.30f, 0.27f, 0.20f));
+        }
+
+        public static readonly Color DeadShine = new Color(0.8f, 0.76f, 0.48f);
+        public static readonly Color RedShine = new Color(1.6f, 0.16f, 0.06f);
+
         /// <summary>어둠 속에서 눈만 빛난다.</summary>
-        public void Shine(bool on)
+        public void Shine(bool on) => Shine(on, DeadShine);
+
+        public void Shine(bool on, Color glow)
         {
             Material eyes = skin.Eyes;
             if (eyes == null) return;
@@ -124,7 +137,22 @@ namespace NightRide
             eyes.EnableKeyword("_EMISSION");
             eyes.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             eyes.SetTexture("_EmissionMap", eyes.mainTexture);
-            eyes.SetColor("_EmissionColor", new Color(1f, 0.95f, 0.6f) * 0.8f);
+            eyes.SetColor("_EmissionColor", glow);
+        }
+
+        /// <summary>말하는 동안 입을 움직인다. 0이면 다문다.</summary>
+        public void Talk(float seconds)
+        {
+            talkUntil = Time.time + seconds;
+            talking = true;
+        }
+
+        void MoveLips()
+        {
+            if (!talking) return;
+            talking = Time.time < talkUntil;
+            float open = Mathf.Abs(Mathf.Sin(Time.time * 11f)) * (0.35f + 0.65f * Mathf.PerlinNoise(Time.time * 5f, phase));
+            OpenMouth(talking && tell != Tell.LipsStill ? 0.6f * open : 0f);
         }
 
         /// <summary>경적에 움찔하며 눈을 감는다. 위장이 약한 개체는 그 순간 본모습이 드러난다.</summary>
@@ -168,11 +196,14 @@ namespace NightRide
             float t = Time.time + phase;
             foreach (Form f in forms) f.Root.localPosition = new Vector3(Mathf.Sin(t * 0.9f), Mathf.Sin(t * 1.7f) * 0.6f, Mathf.Sin(t * 0.6f)) * sway;
 
+            if (wasLit && Time.time > slitAt + 0.35f && skin.Eyes.mainTexture.name != skin.EyeInfo.slit) ShowEyes(skin.EyeInfo.slit, true);
+            MoveLips();
             Blink(flinching);
         }
 
         void Blink(bool flinching)
         {
+            if (tell == Tell.NeverBlinks) return;
             bool sideways = tell == Tell.SidewaysBlink && !flinching;
             float length = sideways ? 0.55f : 0.15f;
             float cover = Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.time - nextBlink) / length));

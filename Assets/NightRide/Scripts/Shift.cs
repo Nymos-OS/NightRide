@@ -14,7 +14,12 @@ namespace NightRide
         MirrorShows,        // 거울에는 본모습이 비친다
         SlipsWhenStartled,  // 경적에 놀라면 잠깐 위장이 풀린다
         StoryBreaks,        // 대답끼리 모순된다
-        WrongCar            // 오는 길에 본 고장 난 차와 말이 다르다
+        WrongCar,           // 오는 길에 본 고장 난 차와 말이 다르다
+        NeverBlinks,        // 눈을 한 번도 깜빡이지 않는다
+        EyesGlow,           // 손전등을 끄면 눈이 어둠 속에서 붉게 빛난다
+        LipsStill,          // 말을 하는데 입이 움직이지 않는다
+        RadioStatic,        // 가까이 있으면 라디오와 계기판 불빛이 흔들린다
+        KnowsTooMuch        // 말한 적 없는 것을 안다
     }
 
     /// <summary>누구의 모습인지. Person.Cast의 순서다.</summary>
@@ -28,7 +33,7 @@ namespace NightRide
         public Tell Tell;
         public Face Face;
         public string[] Answers;             // Shift.Questions와 같은 순서
-        public string Lie;                   // StoryBreaks일 때 앞뒤가 안 맞는 대답
+        public string Lie;                   // StoryBreaks는 앞뒤가 안 맞는 대답, KnowsTooMuch는 알 리 없는 말
         public string SaidCar;               // 고장 났다고 말한 차의 색
         public int RoadsideCar = -1;         // 만나기 전에 지나치는 고장 난 차의 색. 없으면 -1
         public bool IsHuman => Tell == Tell.None;
@@ -49,15 +54,18 @@ namespace NightRide
             Stop.Guest, Stop.Guest, Stop.Guest, Stop.Station,
             Stop.Guest, Stop.Guest, Stop.StateLine
         };
-        // 주유소 사이 구간별 손님 구성(true가 사람). 첫 손님은 항상 사람이고 나머지는 구간 안에서 섞는다.
-        static readonly bool[][] Mix =
+        // 주유소 사이 구간별 사람 수. 밤마다 하나를 고른다. 첫 손님은 항상 사람이고 나머지는 구간 안에서 섞는다.
+        // 두 번째 주유소까지 사람이 셋이라, 한 명은 놓쳐도 되고 둘을 놓치면 기름이 떨어진다.
+        static readonly int[][] Mixes =
         {
-            new[] { true, true, false }, new[] { true, false, false }, new[] { true, false }
+            new[] { 2, 1, 1 }, new[] { 2, 1, 2 }, new[] { 2, 1, 0 }, new[] { 3, 0, 1 }
         };
+        static readonly int[] LegGuests = { 3, 3, 2 };
 
         public static readonly string[] Questions = { "어디서 왔어요?", "어디까지 가요?", "이 시간에 왜 여기 있어요?", "일행은 없어요?" };
-        public static readonly string[] CarColors = { "빨간", "파란", "노란" };
-        static readonly string[] Places = { "솔트 크리크", "데드 호스 모텔", "윌로 스프링스", "올드 마인 로드", "트레일러 파크", "수몰된 마을 입구" };
+        public static readonly string[] CarColors = { "빨간", "파란", "노란", "하얀", "초록" };
+        static readonly string[] Places = { "솔트 크리크", "데드 호스 모텔", "윌로 스프링스", "올드 마인 로드", "트레일러 파크", "수몰된 마을 입구",
+            "빅토리 댐", "카우보이 식당", "공동묘지 옆 정류장", "폐쇄된 비행장", "레드 메사", "세인트 메리 병원", "소금 공장", "13번 국도 갈림길" };
 
         sealed class Story
         {
@@ -78,7 +86,38 @@ namespace NightRide
             new Story { From = "모텔에서요. 애인이랑 싸우고 나왔어요.", Why = "머리 좀 식히려다가 너무 멀리 왔네요.",
                 Company = "애인은 아직 모텔에 있을 거예요.", LieAt = 3, Lie = "애인이라니요? 저는 평생 혼자였는데요." },
             new Story { From = "광산에서요. 방금 교대가 끝났어요.", Why = "통근 버스를 놓쳤어요. 매번 이래요.",
-                Company = "동료들은 버스 타고 먼저 갔죠.", LieAt = 2, Lie = "그냥 서 있었어요. 광산은 20년 전에 닫았잖아요." }
+                Company = "동료들은 버스 타고 먼저 갔죠.", LieAt = 2, Lie = "그냥 서 있었어요. 광산은 20년 전에 닫았잖아요." },
+            new Story { HasCar = true, From = "오는 길에 {0} 차 있었죠? 제 차인데 타이어가 터졌어요.", Why = "예비 타이어가 없어서 도움을 구하러 나왔어요.",
+                Company = "혼자예요. 차에 남은 사람도 없어요.", LieAt = 2, Lie = "버스에서 막 내렸어요. 저는 차가 없거든요." },
+            new Story { HasCar = true, From = "저쪽에 세워 둔 {0} 차요. 기름이 떨어졌어요.", Why = "주유소까지 걸어가려고 했는데 너무 머네요.",
+                Company = "강아지가 있었는데 문을 열자마자 도망갔어요.", LieAt = 3, Lie = "혼자 기차 타고 왔어요. 운전은 안 하고요." },
+            new Story { From = "교회 모임에서요. 끝나고 걸어가는 길이에요.", Why = "태워 주기로 한 목사님이 먼저 가 버리셨어요.",
+                Company = "교회 사람들은 다 집에 갔어요.", LieAt = 2, Lie = "길을 잃었어요. 교회는 평생 가 본 적이 없고요." },
+            new Story { From = "기지에서요. 사흘 휴가를 받았어요.", Why = "군용 버스가 여기까지만 오더라고요.",
+                Company = "부대 동기들은 반대쪽으로 갔어요.", LieAt = 3, Lie = "혼자예요. 군대는 근처에도 안 가 봤어요." },
+            new Story { From = "로데오 대회에서요. 말에서 떨어져서 졌어요.", Why = "상금을 못 탔으니 버스비도 없죠.",
+                Company = "팀은 저만 두고 다음 도시로 떠났어요.", LieAt = 2, Lie = "우승하고 상금으로 놀러 가는 길이에요." },
+            new Story { From = "라스베이거스에서요. 도박으로 거의 다 잃었어요.", Why = "차까지 잡혔거든요. 차비만 겨우 남았어요.",
+                Company = "친구는 아직 카지노에 있어요.", LieAt = 3, Lie = "혼자예요. 도박은 한 번도 해 본 적 없고요." },
+            new Story { From = "병원에서요. 간호사인데 이제 퇴근해요.", Why = "제 차가 정비소에 있어서 걸어가던 중이에요.",
+                Company = "다른 간호사들은 아침까지 근무예요.", LieAt = 3, Lie = "같이 일하는 사람은 없어요. 저는 직업이 없거든요." },
+            new Story { From = "캠핑장에서요. 텐트가 바람에 날아갔어요.", Why = "밤새 밖에서 떨 수는 없잖아요.",
+                Company = "같이 온 형은 텐트를 찾으러 갔어요.", LieAt = 2, Lie = "산책 나왔어요. 캠핑은 싫어해서 해 본 적이 없어요." },
+            new Story { From = "사막에서 화석을 캤어요. 대학 조사단이에요.", Why = "지프가 저만 빼놓고 철수해 버렸어요.",
+                Company = "조사단은 다섯 명인데 다 가 버렸죠.", LieAt = 3, Lie = "조사단이라니요? 저 혼자 놀러 온 건데요." },
+            new Story { From = "동생 결혼식에서요. 너무 늦게까지 있었네요.", Why = "데려다준다던 사촌이 취해서 뻗었어요.",
+                Company = "가족들은 다 예식장에 남았어요.", LieAt = 3, Lie = "저는 외동이에요. 친척도 한 명 없고요." },
+            new Story { From = "언덕 위에서요. 망원경으로 별을 보고 있었어요.", Why = "발목을 삐어서 집까지 못 걷겠어요.",
+                Company = "별은 원래 혼자 보는 거예요.", LieAt = 2, Lie = "종일 지하실에 있다가 나왔어요. 밤하늘은 무서워서 안 봐요." },
+            new Story { From = "교도소에서요. 오늘 형기를 마치고 나왔어요.", Why = "마중 오기로 한 사람이 안 왔어요.",
+                Company = "혼자예요. 다들 저를 피하니까요.", LieAt = 2, Lie = "경찰을 피해 숨어 있었어요. 저는 한 번도 안 잡혔거든요." }
+        };
+
+        // 플레이어가 한 번도 말하지 않은 것. 원래 대답 뒤에 붙는다.
+        static readonly string[] Secrets =
+        {
+            "주 경계까지 가는 거죠? 말 안 해도 알아요.", "방금 저를 두고 갈까 생각했죠?", "기름값이 모자라서 사람을 태우는 거잖아요.",
+            "라디오에서 저희 조심하라고 했죠?", "혼자 운전한 지 오래됐네요. 외롭죠?"
         };
 
         readonly Random rng;
@@ -151,9 +190,11 @@ namespace NightRide
             foreach (Tell t in Enum.GetValues(typeof(Tell))) if (t != Tell.None) tells.Add(t);
             Shuffle(tells);
 
-            for (int leg = 0; leg < Mix.Length; leg++)
+            int[] mix = Mixes[rng.Next(Mixes.Length)];
+            for (int leg = 0; leg < mix.Length; leg++)
             {
-                var humans = new List<bool>(Mix[leg]);
+                var humans = new List<bool>();
+                for (int i = 0; i < LegGuests[leg]; i++) humans.Add(i < mix[leg]);
                 if (leg == 0) humans.RemoveAt(0);
                 Shuffle(humans);
                 if (leg == 0) humans.Insert(0, true);
@@ -167,7 +208,7 @@ namespace NightRide
             ScheduleBroadcasts();
         }
 
-        // 특징 여덟 가지가 한 번씩 방송된다. 오늘 밤 나올 특징은 그 손님을 만나기 전에(늦어도 직전에) 나온다.
+        // 손님 수만큼 서로 다른 특징이 방송된다. 오늘 밤 나올 특징은 그 손님을 만나기 전에(늦어도 직전에) 나오고, 나머지는 허탕이다.
         void ScheduleBroadcasts()
         {
             var free = new List<int>();
@@ -194,13 +235,20 @@ namespace NightRide
         {
             // 한 바퀴 돌 때까지 같은 사연이 다시 나오지 않는다. WrongCar는 차 사연이어야 성립한다.
             if (stories.Count == 0) { stories.AddRange(Stories); Shuffle(stories); }
-            Story story = tell == Tell.WrongCar ? Stories[0] : stories[0];
+            Story story = stories[0];
+            if (tell == Tell.WrongCar && !story.HasCar)
+                story = stories.Find(s => s.HasCar) ?? Stories[0];
             stories.Remove(story);
 
             var h = new Hitchhiker { Tell = tell, Face = RandomFace() };
             int said = rng.Next(CarColors.Length);
             if (story.HasCar)
-                h.RoadsideCar = tell == Tell.WrongCar ? (said + rng.Next(1, CarColors.Length)) % CarColors.Length : said;
+            {
+                h.RoadsideCar = said;
+                // 밤에 헷갈리는 짝(파랑과 초록, 노랑과 하양)은 거짓말에 쓰지 않는다.
+                if (tell == Tell.WrongCar)
+                    while (h.RoadsideCar == said || h.RoadsideCar + said == 5) h.RoadsideCar = rng.Next(CarColors.Length);
+            }
 
             h.Answers = new[]
             {
@@ -210,6 +258,11 @@ namespace NightRide
             };
             if (story.HasCar) h.SaidCar = CarColors[said];
             if (tell == Tell.StoryBreaks) h.Lie = h.Answers[story.LieAt] = story.Lie;
+            if (tell == Tell.KnowsTooMuch)
+            {
+                h.Lie = Secrets[rng.Next(Secrets.Length)];
+                h.Answers[rng.Next(h.Answers.Length)] += " " + h.Lie;
+            }
             return h;
         }
 

@@ -46,7 +46,8 @@ namespace NightRide
         /// <summary>비상등을 켠 채 갓길에 버려진 차.</summary>
         public static Transform BrokenCar(Kit kit, int color, float z)
         {
-            Color[] paints = { new Color(0.62f, 0.05f, 0.04f), new Color(0.06f, 0.17f, 0.62f), new Color(0.85f, 0.62f, 0.06f) };
+            Color[] paints = { new Color(0.62f, 0.05f, 0.04f), new Color(0.06f, 0.17f, 0.62f), new Color(0.90f, 0.52f, 0.01f),
+                new Color(0.80f, 0.82f, 0.85f), new Color(0.03f, 0.30f, 0.09f) };
             Transform c = kit.Art.Place("Sedan", null, new Vector3(3.55f, Shoulder, z)).transform;
             var r = c.GetComponent<MeshRenderer>();
             Material[] mats = r.sharedMaterials;
