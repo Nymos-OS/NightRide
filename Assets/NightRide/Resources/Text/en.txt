@@ -1,0 +1,439 @@
+@ English
+# 한국어 원문 한 줄, 그 아래에 "= 번역" 한 줄. {0} 같은 자리는 그대로 둔다.
+# 새 언어는 이 파일을 복사해 이름(ja.txt 등)과 첫 줄만 바꾸면 타이틀 화면에 자동으로 나타난다.
+
+# 타이틀
+1989년, 네바다
+= Nevada, 1989
+마지막 주유소
+= LAST GAS
+히치하이커를 태워 기름값을 벌고, 주 경계까지 가십시오.
+= Pick up hitchhikers, earn your gas money, and make it to the state line.
+사막에는 사람 가죽을 쓴 것들도 차를 세웁니다.
+= Out in the desert, things wearing human skin thumb rides too.
+손님을 태운 뒤에도 룸미러를 확인하십시오.
+= Check your mirror, even after you let someone in.
+한 명에 ${0}, 기름 한 칸에 ${1}
+= ${0} per rider, ${1} per bar of gas
+출발
+= Drive
+언어
+= Language
+
+# 계기판
+메모
+= Notes
+연료 부족. 다음 정차지까지 {0}칸 필요
+= Low fuel. Next stop needs {0}
+연료 {0}칸, 다음 정차지까지 {1}칸
+= Fuel {0}, next stop needs {1}
+심야 제보 라디오
+= Late-night call-in show
+
+# 심사
+손전등
+= Flashlight
+창문 닫기
+= Close window
+창문 내리기
+= Open window
+경적
+= Horn
+경적 (또 울리면 떠남)
+= Horn (again and they leave)
+우클릭
+= RMB
+확대
+= Zoom
+두고 간다
+= Drive off
+태운다
+= Let them in
+어디서 왔어요?
+= Where are you coming from?
+어디까지 가요?
+= Where are you headed?
+이 시간에 왜 여기 있어요?
+= Why are you out here so late?
+일행은 없어요?
+= Anyone with you?
+(문짝을 두드리고 올려다본다.)
+= (They knock on the door and look up at you.)
+"저기요, 좀 태워 주시겠어요?"
+= "Hey, could I get a ride?"
+(유리 너머로 입만 움직인다. 들리지 않는다.)
+= (Their mouth moves behind the glass. You can't hear a thing.)
+"깜짝이야! 왜 그래요?"
+= "Jesus! What was that for?"
+(한숨을 쉬며 도로 쪽을 돌아본다.)
+= (They sigh and glance back down the road.)
+(고개를 젓고 어둠 속으로 걸어간다.)
+= (They shake their head and walk off into the dark.)
+
+# 주유소
+무인 주유기
+= SELF-SERVE
+한 칸 ${0}
+= ${0} per bar
+다음 정차지까지 {0}칸이 필요합니다.
+= You need {0} to reach the next stop.
+지금 연료로 갈 수 있습니다.
+= You have enough to make it.
+{0}칸이 모자랍니다.
+= You're {0} short.
+한 칸 주유
+= Pump gas
+연료통이 가득 찼다.
+= The tank is full.
+돈이 모자란다.
+= Not enough cash.
+
+# 메모장
+라디오에서 들은 얘기
+= Heard on the radio
+아직 들은 게 없다.
+= Nothing yet.
+창문은 오래 열어 두지 말 것. 경적은 한 번만!
+= Don't leave the window open. Honk ONCE!
+
+# 운전 중
+(뒤에서 시트가 삐걱거린다.)
+= (A seat creaks behind you.)
+"감사합니다." 기름값으로 ${0}를 받았다.
+= "Thank you." They hand you ${0} for gas.
+침대칸이 비어 있다. 젖은 비늘 몇 장이 남아 있고, ${0}가 사라졌다.
+= The sleeper is empty. A few wet scales are left behind, and ${0} is gone.
+침대칸이 비어 있다. 젖은 비늘 몇 장만 남아 있다.
+= The sleeper is empty. Only a few wet scales are left behind.
+(침대칸에서 숨소리가 들린다.)
+= (Something is breathing in the sleeper.)
+
+# 라디오 제보
+'눈꺼풀이 위아래가 아니라 옆에서 닫혔어요. 분명히 봤습니다.'
+= "His eyelids didn't close up and down. They closed from the side. I know what I saw."
+'눈 위로 뿌연 막이 옆으로 지나갔어요. 악어처럼요.'
+= "Something cloudy slid sideways across her eyes. Like a gator."
+'빛이 닿으니까 동공이 세로로 쭉 갈라지더라고요. 뱀처럼요.'
+= "Light hit his eyes and the pupils split straight up and down. Like a snake."
+'차 불빛을 받더니 눈이 노랗게 변하면서 고양이 눈이 됐어요.'
+= "My headlights caught her, and her eyes went yellow. Cat eyes."
+'늪에서 제 차에 올라탄 놈은 손가락이 세 개였습니다.'
+= "The thing that jumped my car by the swamp had three fingers."
+'차 지붕에 긁힌 자국이 났는데, 전부 세 줄이었어요.'
+= "There were scratches all over my roof. Every one of them in threes."
+'그것들은 피가 차갑습니다. 몸에 온기라는 게 없어요.'
+= "They're cold-blooded. There's no warmth in them at all."
+'그 추운 밤에 제 입김만 났어요. 그 사람은 아니었고요.'
+= "Freezing night, and the only breath I could see was mine. Not his."
+'사람 눈은 속여도 거울이랑 카메라는 못 속인답니다.'
+= "They can fool your eyes. They can't fool a mirror or a camera."
+'사진을 현상했더니 제 옆에 사람이 아닌 게 찍혀 있었어요.'
+= "I got the film developed, and what was standing next to me wasn't a person."
+'깜짝 놀라면 가죽이 풀려요. 아주 잠깐, 살갗이 초록색이 됩니다.'
+= "Startle them and the skin slips. Just for a second, they go green."
+'천둥이 치는 순간 얼굴이 바뀌었어요. 눈 깜짝할 새 돌아왔지만요.'
+= "The thunder cracked and his face changed. Then it was back, quick as a blink."
+'말은 그럴듯한데 감정이 없어요. 오래 얘기하면 앞뒤가 틀어집니다.'
+= "They sound right, but there's nothing behind it. Talk long enough and the story falls apart."
+'질문을 여러 개 해 보세요. 외운 이야기라서 금방 꼬입니다.'
+= "Ask more than one question. It's a memorized story. They trip over it."
+'길에서 본 걸로 사연을 꾸며내요. 그런데 색을 자꾸 틀리더군요.'
+= "They build their story out of things on the road. But they keep getting the colors wrong."
+'그것들은 색을 우리처럼 못 봐요. 빨간색을 파란색이라고 하더라니까요.'
+= "They don't see color like we do. He looked at red and called it blue."
+'한참을 쳐다보는데 눈을 한 번도 안 감더라고요.'
+= "She stared at me the longest time and never once shut her eyes."
+'그 눈을 보고 있으면 몸이 굳어요. 절대 깜빡이질 않거든요.'
+= "You look in those eyes and you freeze up. They never blink."
+'불을 끄니까 어둠 속에 빨간 눈 두 개가 떠 있었습니다.'
+= "I switched off the light, and there were two red eyes hanging in the dark."
+'밝을 때는 멀쩡했어요. 캄캄해지니까 눈이 빛나더군요.'
+= "In the light he looked fine. When it went dark, his eyes lit up."
+'목소리가 들리는데 입은 다물고 있었어요. 머릿속에 대고 말한 겁니다.'
+= "I could hear her voice, but her mouth was shut. She was talking inside my head."
+'대답은 하는데 입술이 안 움직여요. 저는 그걸 나중에야 깨달았죠.'
+= "He answered me, but his lips never moved. I only realized it later."
+'그게 다가오니까 라디오가 지직거리고 계기판 불이 껌뻑였어요.'
+= "It came up to the car, and the radio went to static and the dash lights flickered."
+'옆에 서 있기만 해도 전기가 이상해집니다. 불빛부터 흔들려요.'
+= "They just stand there and the electrics go strange. The lights are first."
+'말한 적도 없는데 제 사정을 다 알고 있었어요.'
+= "He knew all about me. I never told him a thing."
+'생각을 읽습니다. 제가 막 떠올린 걸 먼저 말하더라고요.'
+= "They read your mind. She said it before I did."
+'룸미러로 눈이 마주쳤는데, 그놈이 숨도 안 쉬고 가만히 있더라고요. 제가 앞을 볼 때까지요.'
+= "Our eyes met in the mirror, and it went dead still. Didn't even breathe. Not till I looked back at the road."
+'1934년에 로스앤젤레스 지하를 판 사람이 있어요. 도마뱀 인간의 도시를 찾겠다고요.'
+= "Back in 1934 a man dug under Los Angeles, looking for a city of lizard people."
+'67년 네브래스카의 그 경찰관 기억하십니까? 날개 달린 뱀 문장을 봤다던.'
+= "Remember that cop in Nebraska, '67? The one who saw the winged serpent emblem?"
+'제보자분, 듣고 계십니까? ...끊어졌네요. 다음 전화 받겠습니다.'
+= "Caller, are you still there? ...Lost him. Let's go to the next line."
+'헨더슨에서는 창밖에 금색 눈이 서 있었답니다. 여기서 멀지 않죠.'
+= "Folks in Henderson saw golden eyes standing outside the window. That's not far from here."
+'이 번호로 자꾸 숨소리만 내는 분, 이제 그만 전화하세요.'
+= "Whoever keeps calling in just to breathe at us, please stop."
+'오늘 밤 기온이 영하로 떨어집니다. 갓길에 서 계신 분들, 조심하십시오.'
+= "It's dropping below freezing tonight. If you're out on the shoulder, take care."
+'어떤 분이 물으셨어요. 왜 하필 히치하이커냐고요. 차가 따뜻하니까요.'
+= "Someone asked me, why hitchhikers? Because cars are warm."
+'방금 95번 도로에서 전화가 왔습니다. 태운 사람이 사라졌답니다.'
+= "We just got a call from Route 95. The man he picked up is gone."
+'좋은 아침입니다. 어젯밤 95번 도로에서는 실종 신고가 한 건도 없었습니다.'
+= "Good morning. Not one person was reported missing on Route 95 last night."
+'방금 주 경계를 넘은 트럭 기사님, 듣고 계십니까? 뒤를 보지 마십시오.'
+= "To the trucker who just crossed the state line: are you listening? Don't look behind you."
+
+# 끝 화면
+놓친 단서
+= WHAT YOU MISSED
+다시 운전하기
+= Drive again
+모두 집으로
+= EVERYONE HOME
+길 위의 사람은 한 명도 남지 않았습니다. 그것들은 하나도 타지 못했습니다.
+= Nobody was left on the road. Not one of those things got a ride.
+태워 준 사람 {0}명, 남은 돈 ${1}
+= People you drove: {0}. Cash left: ${1}.
+혼자가 아니다
+= NOT ALONE
+주 경계는 넘었습니다. 하지만 당신이 태워 준 것은 아직 내리지 않았습니다.
+= You crossed the state line. But what you picked up never got out.
+주 경계를 넘었다
+= STATE LINE
+해가 뜹니다. 이 도로를 벗어날 수 있습니다.
+= The sun is coming up. You made it off this road.
+사람 {0}명을 길에 두고 왔습니다. 남은 돈 ${1}
+= People you left on the road: {0}. Cash left: ${1}.
+침대칸
+= THE SLEEPER
+창문을 너무 오래 열어 두었습니다. 그것은 렙틸리언이었습니다.
+= You left the window open too long. It was a reptilian.
+룸미러에서 눈을 뗀 사이 다가왔습니다. 그 승객은 렙틸리언이었습니다.
+= It crept up while your eyes were off the mirror. Your passenger was a reptilian.
+기름이 떨어졌다
+= OUT OF GAS
+엔진이 꺼졌습니다. 이제 당신이 갓길에 서서 엄지를 듭니다.
+= The engine died. Now you're the one on the shoulder with your thumb out.
+진짜 사람은 {0}명 태우지 못했습니다.
+= Real people you didn't pick up: {0}.
+
+# 놓친 단서
+눈꺼풀이 위아래가 아니라 옆에서 닫혔습니다.
+= Their eyelids closed from the side, not up and down.
+손전등을 얼굴에 비추면 동공이 세로로 갈라졌습니다.
+= Under the flashlight, their pupils split into vertical slits.
+들어 보인 손의 손가락이 세 개였습니다.
+= The hand they raised had three fingers.
+추운 밤인데도 입김이 나지 않았습니다.
+= It was freezing, but you couldn't see their breath.
+거울에는 초록색 본모습이 비쳤습니다.
+= The mirror showed what they really were: green.
+경적에 놀란 순간 초록색 본모습이 드러났습니다.
+= When the horn startled them, their real green face showed.
+"{0}" 이 말은 다른 대답과 맞지 않았습니다.
+= "{0}" That didn't match their other answers.
+눈을 한 번도 깜빡이지 않았습니다.
+= They never blinked.
+손전등을 끄면 눈이 붉게 빛났습니다.
+= With the flashlight off, their eyes glowed red.
+대답하는 동안 입이 움직이지 않았습니다.
+= Their mouth didn't move when they answered.
+다가오자 라디오가 지직거리고 계기판 불빛이 흔들렸습니다.
+= When they came close, the radio crackled and the dash lights flickered.
+"{0}" 말해 준 적 없는 것을 알고 있었습니다.
+= "{0}" You never told them that.
+{0} 차라고 했지만, 오는 길에 본 차는 {1}색이었습니다.
+= They said the car was {0}, but the one you passed was {1}.
+
+# 색과 장소
+빨간
+= red
+파란
+= blue
+노란
+= yellow
+하얀
+= white
+초록
+= green
+{0}요. 거기까지만 부탁해요.
+= {0}. Just that far, please.
+솔트 크리크
+= Salt Creek
+데드 호스 모텔
+= The Dead Horse Motel
+윌로 스프링스
+= Willow Springs
+올드 마인 로드
+= Old Mine Road
+트레일러 파크
+= The trailer park
+수몰된 마을 입구
+= The turnoff for the drowned town
+빅토리 댐
+= Victory Dam
+카우보이 식당
+= The Cowboy Diner
+공동묘지 옆 정류장
+= The bus stop by the cemetery
+폐쇄된 비행장
+= The old airfield
+레드 메사
+= Red Mesa
+세인트 메리 병원
+= St. Mary's Hospital
+소금 공장
+= The salt works
+13번 국도 갈림길
+= The Highway 13 junction
+
+# 알 리 없는 말
+주 경계까지 가는 거죠? 말 안 해도 알아요.
+= You're going to the state line, right? You don't have to tell me.
+방금 저를 두고 갈까 생각했죠?
+= You were just thinking about leaving me here.
+기름값이 모자라서 사람을 태우는 거잖아요.
+= You only pick people up because you can't pay for gas.
+라디오에서 저희 조심하라고 했죠?
+= The radio told you to watch out for us, didn't it?
+혼자 운전한 지 오래됐네요. 외롭죠?
+= You've been driving alone a long time. Lonely, isn't it?
+
+# 사연 (출신, 이유, 일행, 앞뒤가 안 맞는 말)
+저 뒤에 {0} 차 보셨죠? 엔진이 나가서 걸어왔어요.
+= You saw the {0} car back there? The engine died, so I walked.
+전화 있는 데까지 가야 견인차를 부르죠.
+= I need to get to a phone and call a tow truck.
+혼자 운전하던 중이었어요.
+= I was driving by myself.
+산책 중이었어요. 저는 운전을 배운 적이 없거든요.
+= Just out for a walk. I never learned to drive.
+농장에서요. 어머니 전화를 받고 바로 나왔어요.
+= From the farm. My mother called, and I left right away.
+어머니가 위독하시대요. 오늘 밤을 못 넘길지도 몰라요.
+= My mother's dying. She might not make it through the night.
+혼자예요. 남은 가족은 어머니뿐이고요.
+= Just me. My mother's the only family I have left.
+혼자예요. 어머니는 제가 어릴 때 돌아가셨고요.
+= Just me. My mother died when I was little.
+트럭을 얻어 타고 오다가 여기서 내렸어요.
+= I hitched a ride on a truck and got off here.
+기사가 자꾸 이상한 소리를 해서요. 더는 못 타겠더라고요.
+= The driver kept saying weird things. I couldn't stay in there.
+처음부터 저 혼자 탔어요.
+= No, I was the only one he picked up.
+계속 걷고 있었어요. 오늘은 차를 한 대도 못 봤네요.
+= I've been walking all day. Haven't seen a single car.
+모텔에서요. 애인이랑 싸우고 나왔어요.
+= The motel. I had a fight with my partner and walked out.
+머리 좀 식히려다가 너무 멀리 왔네요.
+= I wanted to cool off. Guess I walked too far.
+애인은 아직 모텔에 있을 거예요.
+= My partner's still at the motel, I think.
+애인이라니요? 저는 평생 혼자였는데요.
+= With me? I've never been with anyone in my life.
+광산에서요. 방금 교대가 끝났어요.
+= The mine. My shift just ended.
+통근 버스를 놓쳤어요. 매번 이래요.
+= I missed the crew bus. Happens every time.
+동료들은 버스 타고 먼저 갔죠.
+= The rest of the crew took the bus home.
+그냥 서 있었어요. 광산은 20년 전에 닫았잖아요.
+= Just standing here. That mine closed twenty years ago.
+오는 길에 {0} 차 있었죠? 제 차인데 타이어가 터졌어요.
+= You passed a {0} car, right? That's mine. Blew a tire.
+예비 타이어가 없어서 도움을 구하러 나왔어요.
+= I don't have a spare, so I came looking for help.
+혼자예요. 차에 남은 사람도 없어요.
+= Just me. Nobody's waiting in the car.
+버스에서 막 내렸어요. 저는 차가 없거든요.
+= I just got off the bus. I don't own a car.
+저쪽에 세워 둔 {0} 차요. 기름이 떨어졌어요.
+= That {0} car parked back there. I ran out of gas.
+주유소까지 걸어가려고 했는데 너무 머네요.
+= I tried to walk to the gas station, but it's too far.
+강아지가 있었는데 문을 열자마자 도망갔어요.
+= I had my dog, but he bolted when I opened the car door.
+혼자 기차 타고 왔어요. 운전은 안 하고요.
+= I came alone, on the train. I don't drive.
+교회 모임에서요. 끝나고 걸어가는 길이에요.
+= A church meeting. I'm walking home from it.
+태워 주기로 한 목사님이 먼저 가 버리셨어요.
+= The pastor was going to drive me, but he left without me.
+교회 사람들은 다 집에 갔어요.
+= Everyone from church went home.
+길을 잃었어요. 교회는 평생 가 본 적이 없고요.
+= I got lost. I've never set foot in a church.
+기지에서요. 사흘 휴가를 받았어요.
+= The base. I've got three days' leave.
+군용 버스가 여기까지만 오더라고요.
+= This is as far as the army bus goes.
+부대 동기들은 반대쪽으로 갔어요.
+= The others from my unit went the other way.
+혼자예요. 군대는 근처에도 안 가 봤어요.
+= Just me. I've never been anywhere near the army.
+로데오 대회에서요. 말에서 떨어져서 졌어요.
+= The rodeo. I got thrown off my horse and lost.
+상금을 못 탔으니 버스비도 없죠.
+= No prize money, no bus fare.
+팀은 저만 두고 다음 도시로 떠났어요.
+= My team went on to the next town without me.
+우승하고 상금으로 놀러 가는 길이에요.
+= I won! I'm off to spend the prize money.
+라스베이거스에서요. 도박으로 거의 다 잃었어요.
+= Vegas. I gambled away almost everything.
+차까지 잡혔거든요. 차비만 겨우 남았어요.
+= I even lost my car. All I have left is ride money.
+친구는 아직 카지노에 있어요.
+= My friend's still at the casino.
+혼자예요. 도박은 한 번도 해 본 적 없고요.
+= Just me. I've never gambled in my life.
+병원에서요. 간호사인데 이제 퇴근해요.
+= The hospital. I'm a nurse, just got off work.
+제 차가 정비소에 있어서 걸어가던 중이에요.
+= My car's in the shop, so I was walking home.
+다른 간호사들은 아침까지 근무예요.
+= The other nurses are on till morning.
+같이 일하는 사람은 없어요. 저는 직업이 없거든요.
+= No coworkers, if that's what you mean. I don't have a job.
+캠핑장에서요. 텐트가 바람에 날아갔어요.
+= The campground. The wind took our tent.
+밤새 밖에서 떨 수는 없잖아요.
+= I can't sit out there freezing all night.
+같이 온 형은 텐트를 찾으러 갔어요.
+= My brother came with me. He went to look for the tent.
+산책 나왔어요. 캠핑은 싫어해서 해 본 적이 없어요.
+= Out for a walk. I hate camping. Never done it.
+사막에서 화석을 캤어요. 대학 조사단이에요.
+= Digging fossils in the desert. I'm with a university team.
+지프가 저만 빼놓고 철수해 버렸어요.
+= They packed up the jeep and left without me.
+조사단은 다섯 명인데 다 가 버렸죠.
+= There are five of us on the team. They're all gone.
+조사단이라니요? 저 혼자 놀러 온 건데요.
+= A team? No, I'm here on vacation by myself.
+동생 결혼식에서요. 너무 늦게까지 있었네요.
+= My sister's wedding. I stayed way too late.
+데려다준다던 사촌이 취해서 뻗었어요.
+= My cousin was supposed to drive me, but he passed out drunk.
+가족들은 다 예식장에 남았어요.
+= The whole family's still at the reception.
+저는 외동이에요. 친척도 한 명 없고요.
+= I'm an only child. No relatives at all.
+언덕 위에서요. 망원경으로 별을 보고 있었어요.
+= Up on the hill. I was watching the stars with my telescope.
+발목을 삐어서 집까지 못 걷겠어요.
+= I twisted my ankle. I can't walk home on it.
+별은 원래 혼자 보는 거예요.
+= No, stargazing's something you do alone.
+종일 지하실에 있다가 나왔어요. 밤하늘은 무서워서 안 봐요.
+= I was in my basement all day. The night sky scares me. I never look at it.
+교도소에서요. 오늘 형기를 마치고 나왔어요.
+= Prison. I finished my time today.
+마중 오기로 한 사람이 안 왔어요.
+= Someone was supposed to pick me up. They never came.
+혼자예요. 다들 저를 피하니까요.
+= Just me. People keep their distance.
+경찰을 피해 숨어 있었어요. 저는 한 번도 안 잡혔거든요.
+= I was hiding from the cops. They've never caught me, not once.

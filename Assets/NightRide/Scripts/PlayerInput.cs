@@ -16,6 +16,7 @@ namespace NightRide
         public static bool Flashlight => Down(Key.F);
         public static bool Window => Down(Key.W);
         public static bool Horn => Down(Key.H);
+        public static bool NextLanguage => Down(Key.L);
         /// <summary>이번 프레임에 고른 질문 번호. 없으면 -1.</summary>
         public static int Question => Down(Key.Digit1) ? 0 : Down(Key.Digit2) ? 1 : Down(Key.Digit3) ? 2 : Down(Key.Digit4) ? 3 : -1;
         public static bool Notes => Keyboard.current != null && Keyboard.current[Key.Tab].isPressed;
@@ -28,6 +29,7 @@ namespace NightRide
         public static bool Flashlight => Input.GetKeyDown(KeyCode.F);
         public static bool Window => Input.GetKeyDown(KeyCode.W);
         public static bool Horn => Input.GetKeyDown(KeyCode.H);
+        public static bool NextLanguage => Input.GetKeyDown(KeyCode.L);
         /// <summary>이번 프레임에 고른 질문 번호. 없으면 -1.</summary>
         public static int Question
         {

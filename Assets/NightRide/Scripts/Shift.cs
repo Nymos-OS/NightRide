@@ -260,15 +260,15 @@ namespace NightRide
 
             h.Answers = new[]
             {
-                string.Format(story.From, CarColors[said]),
-                Places[rng.Next(Places.Length)] + "요. 거기까지만 부탁해요.",
-                story.Why, story.Company
+                Lang.T(story.From, Lang.T(CarColors[said])),
+                Lang.T("{0}요. 거기까지만 부탁해요.", Lang.T(Places[rng.Next(Places.Length)])),
+                Lang.T(story.Why), Lang.T(story.Company)
             };
-            if (story.HasCar) h.SaidCar = CarColors[said];
-            if (tell == Tell.StoryBreaks) h.Lie = h.Answers[story.LieAt] = story.Lie;
+            if (story.HasCar) h.SaidCar = Lang.T(CarColors[said]);
+            if (tell == Tell.StoryBreaks) h.Lie = h.Answers[story.LieAt] = Lang.T(story.Lie);
             if (tell == Tell.KnowsTooMuch)
             {
-                h.Lie = Secrets[rng.Next(Secrets.Length)];
+                h.Lie = Lang.T(Secrets[rng.Next(Secrets.Length)]);
                 h.Answers[rng.Next(h.Answers.Length)] += " " + h.Lie;
             }
             return h;

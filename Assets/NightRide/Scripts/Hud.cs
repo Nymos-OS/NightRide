@@ -14,6 +14,10 @@ namespace NightRide
         // 계기판
         public int Minutes, Money, Fuel, FuelNeeded;
 
+        // 타이틀의 언어 목록과 지금 고른 번호
+        public string[] Languages = new string[0];
+        public int Language;
+
         // 라디오와 대사
         public string Radio = "", Line = "";
         public float RadioTime;
@@ -55,11 +59,11 @@ namespace NightRide
                 DrawLine(s);
                 if (s.Inspecting) DrawInspection(s);
                 else if (s.Refueling) DrawPump(s);
-                else Keycap("Tab", "메모", Ui.Width - Margin - KeycapWidth("Tab", "메모"), 994, false);
+                else Keycap("Tab", Lang.T("메모"), Ui.Width - Margin - KeycapWidth("Tab", Lang.T("메모")), 994, false);
                 if (s.NotesOpen) DrawNotes(s);
             }
             if (s.Black > 0f) Ui.Box(0, 0, Ui.Width, Ui.Height, new Color(0, 0, 0, s.Black));
-            if (s.Screen == HudScreen.Title) DrawTitle();
+            if (s.Screen == HudScreen.Title) DrawTitle(s);
             if (s.Screen == HudScreen.End) DrawEnd(s);
         }
 
@@ -76,7 +80,7 @@ namespace NightRide
             Ui.Text("0" + s.Minutes / 60 + ":" + (s.Minutes % 60).ToString("00"), Typeface.Bold, 28, Muted, x + w - 146, y + 14, 122, 60, TextAnchor.MiddleRight);
 
             DrawFuel(s, x + 26, y + 84, w - 50, 16);
-            Ui.Text(low ? "연료 부족. 다음 정차지까지 " + s.FuelNeeded + "칸 필요" : "연료 " + s.Fuel + "칸, 다음 정차지까지 " + s.FuelNeeded + "칸",
+            Ui.Text(low ? Lang.T("연료 부족. 다음 정차지까지 {0}칸 필요", s.FuelNeeded) : Lang.T("연료 {0}칸, 다음 정차지까지 {1}칸", s.Fuel, s.FuelNeeded),
                 Typeface.Body, 20, low ? Red : Muted, x + 26, y + 107, w - 40, 32, TextAnchor.MiddleLeft);
         }
 
@@ -104,12 +108,12 @@ namespace NightRide
             const float w = 820f;
             float x = Mathf.Max((Ui.Width - w) / 2f, Margin + 372f), a = Mathf.Clamp01(s.RadioTime * 3f);
             // 말하는 속도로 한 글자씩 나온다.
-            string shown = s.Radio.Substring(0, Mathf.Clamp((int)(s.RadioTime * 22f), 0, s.Radio.Length));
+            string shown = s.Radio.Substring(0, Mathf.Clamp((int)(s.RadioTime * Mathf.Max(22f, s.Radio.Length / 3.2f)), 0, s.Radio.Length));
             float h = 66 + Ui.TextHeight(s.Radio, Typeface.Body, 28, w - 56) + 18;
             Ui.Box(x, 48, w, h, Fade(Panel, a));
             Ui.Outline(x, 48, w, h, 1, Fade(Amber, 0.35f * a));
             Ui.Text("AM 780", Typeface.Title, 24, Fade(Amber, a), x + 28, 62, 110, 36, TextAnchor.MiddleLeft);
-            Ui.Text("심야 제보 라디오", Typeface.Body, 20, Fade(Muted, a), x + 132, 62, 300, 36, TextAnchor.MiddleLeft);
+            Ui.Text(Lang.T("심야 제보 라디오"), Typeface.Body, 20, Fade(Muted, a), x + 132, 62, 300, 36, TextAnchor.MiddleLeft);
             for (int i = 0; i < 9; i++)
             {
                 float level = 6f + 18f * Mathf.Abs(Mathf.Sin(s.RadioTime * (5f + i * 1.3f) + i));
@@ -134,15 +138,15 @@ namespace NightRide
         static void DrawInspection(HudState s)
         {
             float x = Margin;
-            x += Keycap("F", "손전등", x, 994, s.LightOn);
-            x += Keycap("W", s.WindowOpen ? "창문 닫기" : "창문 내리기", x, 994, s.WindowOpen);
-            x += Keycap("H", s.Honked ? "경적 (또 울리면 떠남)" : "경적", x, 994, false);
-            x += Keycap("우클릭", "확대", x, 994, false);
-            Keycap("Tab", "메모", x, 994, s.NotesOpen);
+            x += Keycap("F", Lang.T("손전등"), x, 994, s.LightOn);
+            x += Keycap("W", s.WindowOpen ? Lang.T("창문 닫기") : Lang.T("창문 내리기"), x, 994, s.WindowOpen);
+            x += Keycap("H", s.Honked ? Lang.T("경적 (또 울리면 떠남)") : Lang.T("경적"), x, 994, false);
+            x += Keycap(Lang.T("우클릭"), Lang.T("확대"), x, 994, false);
+            Keycap("Tab", Lang.T("메모"), x, 994, s.NotesOpen);
 
             // 어느 쪽도 강조하지 않는다. 판단은 플레이어 몫이다.
-            float leave = Button("R", "두고 간다", Ui.Width - Margin, 982, false);
-            Button("Space", "태운다", Ui.Width - Margin - leave - 16, 982, false);
+            float leave = Button("R", Lang.T("두고 간다"), Ui.Width - Margin, 982, false);
+            Button("Space", Lang.T("태운다"), Ui.Width - Margin - leave - 16, 982, false);
 
             if (!s.WindowOpen) return;
             const float w = 420f, row = 58f;
@@ -153,7 +157,7 @@ namespace NightRide
                 Ui.Box(Margin, y, w, row, Panel);
                 Ui.Box(Margin, y, 4, row, s.Asked[i] ? Fade(Muted, 0.4f) : Amber);
                 Ui.Text((i + 1).ToString(), Typeface.Title, 28, s.Asked[i] ? Fade(Muted, 0.75f) : Amber, Margin + 22, y, 30, row, TextAnchor.MiddleLeft);
-                Ui.Text(Shift.Questions[i], Typeface.Body, 26, c, Margin + 60, y, w - 70, row, TextAnchor.MiddleLeft);
+                Ui.Text(Lang.T(Shift.Questions[i]), Typeface.Body, 26, c, Margin + 60, y, w - 70, row, TextAnchor.MiddleLeft);
             }
         }
 
@@ -201,15 +205,15 @@ namespace NightRide
             float x = Ui.Width - Margin - w, y = 670f;
             Ui.Box(x, y, w, h, Panel);
             Ui.Box(x, y, w, 6, Amber);
-            Ui.Text("무인 주유기", Typeface.Title, 34, Cream, x + 32, y + 24, 300, 48, TextAnchor.MiddleLeft);
-            Ui.Text("한 칸 $" + Shift.FuelPrice, Typeface.Bold, 26, Amber, x + w - 232, y + 24, 200, 48, TextAnchor.MiddleRight);
+            Ui.Text(Lang.T("무인 주유기"), Typeface.Title, 34, Cream, x + 32, y + 24, 300, 48, TextAnchor.MiddleLeft);
+            Ui.Text(Lang.T("한 칸 ${0}", Shift.FuelPrice), Typeface.Bold, 26, Amber, x + w - 232, y + 24, 200, 48, TextAnchor.MiddleRight);
             DrawFuel(s, x + 32, y + 98, w - 64, 44);
             bool enough = s.Fuel >= s.FuelNeeded;
-            Ui.Text("다음 정차지까지 " + s.FuelNeeded + "칸이 필요합니다.", Typeface.Body, 24, Muted, x + 32, y + 162, w - 64, 36, TextAnchor.MiddleLeft);
-            Ui.Text(enough ? "지금 연료로 갈 수 있습니다." : s.FuelNeeded - s.Fuel + "칸이 모자랍니다.", Typeface.Bold, 24, enough ? Green : Red, x + 32, y + 200, w - 64, 36, TextAnchor.MiddleLeft);
+            Ui.Text(Lang.T("다음 정차지까지 {0}칸이 필요합니다.", s.FuelNeeded), Typeface.Body, 24, Muted, x + 32, y + 162, w - 64, 36, TextAnchor.MiddleLeft);
+            Ui.Text(enough ? Lang.T("지금 연료로 갈 수 있습니다.") : Lang.T("{0}칸이 모자랍니다.", s.FuelNeeded - s.Fuel), Typeface.Bold, 24, enough ? Green : Red, x + 32, y + 200, w - 64, 36, TextAnchor.MiddleLeft);
 
-            float go = Button("Space", "출발", Ui.Width - Margin, 982, enough);
-            Button("E", "한 칸 주유", Ui.Width - Margin - go - 16, 982, !enough);
+            float go = Button("Space", Lang.T("출발"), Ui.Width - Margin, 982, enough);
+            Button("E", Lang.T("한 칸 주유"), Ui.Width - Margin - go - 16, 982, !enough);
         }
 
         // ---------- 메모 ----------
@@ -224,9 +228,9 @@ namespace NightRide
             for (float ly = y + 128; ly < y + h - 30; ly += 40) Ui.Box(x, ly, w, 1, new Color(0.35f, 0.45f, 0.62f, 0.35f));
             Ui.Box(x + 40, y + 26, 2, h - 26, new Color(0.8f, 0.3f, 0.25f, 0.45f));
 
-            Ui.Text("라디오에서 들은 얘기", Typeface.Pen, 50, Ink, x + pad, y + 48, w - pad * 2, 64, TextAnchor.MiddleLeft);
+            Ui.Text(Lang.T("라디오에서 들은 얘기"), Typeface.Pen, 50, Ink, x + pad, y + 48, w - pad * 2, 64, TextAnchor.MiddleLeft);
             float cy = y + 132;
-            if (s.Notes.Count == 0) Ui.Text("아직 들은 게 없다.", Typeface.Pen, 34, Fade(Ink, 0.7f), x + pad, cy, w - pad - 30, 50);
+            if (s.Notes.Count == 0) Ui.Text(Lang.T("아직 들은 게 없다."), Typeface.Pen, 34, Fade(Ink, 0.7f), x + pad, cy, w - pad - 30, 50);
             // 많이 적힐수록 글씨를 줄여 아래 주의 사항과 겹치지 않게 한다.
             int size = 34;
             while (size > 22 && NotesHeight(s, size, w - pad - 60) > h - 132 - 78) size -= 2;
@@ -237,7 +241,7 @@ namespace NightRide
                 Ui.Text(note, Typeface.Pen, size, Ink, x + pad + 24, cy, w - pad - 60, nh + 6);
                 cy += nh + 8;
             }
-            Ui.Text("창문은 오래 열어 두지 말 것. 경적은 한 번만!", Typeface.Pen, 34, new Color(0.68f, 0.15f, 0.12f), x + pad, y + h - 62, w - pad - 20, 48, TextAnchor.MiddleLeft);
+            Ui.Text(Lang.T("창문은 오래 열어 두지 말 것. 경적은 한 번만!"), Typeface.Pen, 34, new Color(0.68f, 0.15f, 0.12f), x + pad, y + h - 62, w - pad - 20, 48, TextAnchor.MiddleLeft);
         }
 
         static float NotesHeight(HudState s, int size, float width)
@@ -260,18 +264,18 @@ namespace NightRide
             Ui.Text(text, Typeface.Title, size, c, x, y, w, size * 1.4f, TextAnchor.MiddleLeft);
         }
 
-        static void DrawTitle()
+        static void DrawTitle(HudState s)
         {
             const float x = 150f;
-            Ui.Text("1989년, 네바다", Typeface.Bold, 30, Amber, x, 206, 600, 44, TextAnchor.MiddleLeft);
-            Neon("마지막 주유소", 150, Red, x - 6, 250, 1200);
+            Ui.Text(Lang.T("1989년, 네바다"), Typeface.Bold, 30, Amber, x, 206, 600, 44, TextAnchor.MiddleLeft);
+            Neon(Lang.T("마지막 주유소"), 150, Red, x - 6, 250, 1200);
 
             float y = 500f;
             string[] rules =
             {
-                "히치하이커를 태워 기름값을 벌고, 주 경계까지 가십시오.",
-                "사막에는 사람 가죽을 쓴 것들도 차를 세웁니다.",
-                "손님을 태운 뒤에도 룸미러를 확인하십시오."
+                Lang.T("히치하이커를 태워 기름값을 벌고, 주 경계까지 가십시오."),
+                Lang.T("사막에는 사람 가죽을 쓴 것들도 차를 세웁니다."),
+                Lang.T("손님을 태운 뒤에도 룸미러를 확인하십시오.")
             };
             foreach (string rule in rules)
             {
@@ -279,8 +283,15 @@ namespace NightRide
                 Ui.Text(rule, Typeface.Body, 32, Cream, x + 24, y, 1100, 48, TextAnchor.MiddleLeft);
                 y += 62;
             }
-            Ui.Text("한 명에 $" + Shift.Fare + ", 기름 한 칸에 $" + Shift.FuelPrice, Typeface.Body, 26, Muted, x + 24, y + 6, 800, 40, TextAnchor.MiddleLeft);
-            LeftButton("Space", "출발", x, 840);
+            Ui.Text(Lang.T("한 명에 ${0}, 기름 한 칸에 ${1}", Shift.Fare, Shift.FuelPrice), Typeface.Body, 26, Muted, x + 24, y + 6, 800, 40, TextAnchor.MiddleLeft);
+            LeftButton("Space", Lang.T("출발"), x, 840);
+
+            float lx = x + Keycap("L", Lang.T("언어"), x, 936, false);
+            for (int i = 0; i < s.Languages.Length; i++)
+            {
+                Ui.Text(s.Languages[i], Typeface.Bold, 22, i == s.Language ? Amber : Fade(Muted, 0.7f), lx, 936, 200, 38, TextAnchor.MiddleLeft);
+                lx += Ui.TextWidth(s.Languages[i], Typeface.Bold, 22) + 26f;
+            }
         }
 
         static void DrawEnd(HudState s)
@@ -292,7 +303,7 @@ namespace NightRide
             float y = 372f;
             if (s.Evidence.Count > 0)
             {
-                Ui.Text("놓친 단서", Typeface.Title, 30, Amber, x, y, 400, 44, TextAnchor.MiddleLeft);
+                Ui.Text(Lang.T("놓친 단서"), Typeface.Title, 30, Amber, x, y, 400, 44, TextAnchor.MiddleLeft);
                 y += 58;
                 foreach (string clue in s.Evidence)
                 {
@@ -305,7 +316,7 @@ namespace NightRide
                 y += 14;
             }
             Ui.Text(s.EndFooter, Typeface.Body, 26, Muted, x, y, w, 44, TextAnchor.MiddleLeft);
-            LeftButton("Space", "다시 운전하기", x, 910);
+            LeftButton("Space", Lang.T("다시 운전하기"), x, 910);
         }
 
         static void LeftButton(string key, string label, float x, float y)

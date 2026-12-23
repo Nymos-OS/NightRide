@@ -39,6 +39,7 @@ namespace NightRide
         {
             // 플레이 모드에 들어갈 때 씬을 다시 불러오지 않는 설정에서도 처음 상태로 시작한다.
             Ui.Reset();
+            LoadLanguages();
             hud = new HudState();
             shift = null;
             yaw = pitch = shake = creep = lean = 0f;
@@ -62,6 +63,32 @@ namespace NightRide
             flashlight.enabled = false;
 
             look = new Look(cam);
+        }
+
+        // 0번은 한국어 원문이고, 나머지는 Resources/Text의 번역 파일이다.
+        const string LanguageKey = "NightRide.Language", Korean = "ko";
+        TextAsset[] translations;
+        string[] languageNames;
+        int language;
+
+        string LanguageCode => language == 0 ? Korean : translations[language - 1].name;
+
+        void LoadLanguages()
+        {
+            translations = Resources.LoadAll<TextAsset>("Text");
+            languageNames = new string[translations.Length + 1];
+            languageNames[0] = "한국어";
+            for (int i = 0; i < translations.Length; i++) languageNames[i + 1] = Lang.NameOf(translations[i].text);
+
+            // 처음 켤 때는 컴퓨터 언어를 따르고, 한국어가 아니면 영어로 시작한다.
+            string wanted = PlayerPrefs.GetString(LanguageKey, Application.systemLanguage == SystemLanguage.Korean ? Korean : "en");
+            SetLanguage(System.Array.FindIndex(translations, t => t.name == wanted) + 1);
+        }
+
+        void SetLanguage(int index)
+        {
+            language = index;
+            Lang.Use(index == 0 ? null : translations[index - 1].text);
         }
 
         IEnumerator Start()
@@ -91,13 +118,21 @@ namespace NightRide
         {
             look.SetDawn(0f);
             // 어두운 도로를 천천히 달리는 장면을 배경으로 깐다.
-            hud = new HudState { Black = 0.55f };
+            hud = new HudState { Black = 0.55f, Languages = languageNames, Language = language };
             mixer.Silent = false;
             mixer.Running = true;
             mixer.Speed = 0.4f;
             yield return null;
             while (!PlayerInput.Accept)
             {
+                if (PlayerInput.NextLanguage)
+                {
+                    SetLanguage((language + 1) % languageNames.Length);
+                    PlayerPrefs.SetString(LanguageKey, LanguageCode);
+                    PlayerPrefs.Save();
+                    hud.Language = language;
+                    mixer.Play(sounds.Click);
+                }
                 road.Advance(speed * 0.4f * Time.deltaTime);
                 yield return null;
             }
@@ -110,7 +145,7 @@ namespace NightRide
         static string Rumor(Tell tell)
         {
             string[] calls = Calls(tell);
-            return calls[Random.Range(0, calls.Length)];
+            return Lang.T(calls[Random.Range(0, calls.Length)]);
         }
 
         static string[] Calls(Tell tell)
@@ -163,7 +198,7 @@ namespace NightRide
                 broadcast = Rumor(shift.Broadcasts[shift.Index]);
                 heard = broadcast;
             }
-            else broadcast = shift.Index <= 3 ? MirrorStory : Interludes[Random.Range(0, Interludes.Length)];
+            else broadcast = Lang.T(shift.Index <= 3 ? MirrorStory : Interludes[Random.Range(0, Interludes.Length)]);
             creep = 0f;
             bool ghostSeen = false;
             float creakAt = -1f;
@@ -212,7 +247,7 @@ namespace NightRide
                     // 규칙은 말해 주지 않는다. 룸미러를 보는 동안 숨소리가 끊기는 것으로 알아채게 한다.
                     mixer.HoldsBreath = WatchingMirror;
                     if (creakAt < 0f && creep > 0.12f) creakAt = t;
-                    hud.Line = creakAt >= 0f && t < creakAt + 2.5f ? "(뒤에서 시트가 삐걱거린다.)" : "";
+                    hud.Line = creakAt >= 0f && t < creakAt + 2.5f ? Lang.T("(뒤에서 시트가 삐걱거린다.)") : "";
                     if (creep >= 1f) break;
                 }
                 yield return null;
@@ -278,9 +313,9 @@ namespace NightRide
             mixer.PlayAtDoor(sounds.Door);
             Destroy(inBack.gameObject);
             if (human) mixer.Play(sounds.Coin);
-            hud.Line = human ? "\"감사합니다.\" 기름값으로 $" + change + "를 받았다."
-                : change < 0 ? "침대칸이 비어 있다. 젖은 비늘 몇 장이 남아 있고, $" + -change + "가 사라졌다."
-                : "침대칸이 비어 있다. 젖은 비늘 몇 장만 남아 있다.";
+            hud.Line = human ? Lang.T("\"감사합니다.\" 기름값으로 ${0}를 받았다.", change)
+                : change < 0 ? Lang.T("침대칸이 비어 있다. 젖은 비늘 몇 장이 남아 있고, ${0}가 사라졌다.", -change)
+                : Lang.T("침대칸이 비어 있다. 젖은 비늘 몇 장만 남아 있다.");
             yield return new WaitForSeconds(3f);
             hud.Line = "";
         }
@@ -300,7 +335,7 @@ namespace NightRide
                         if (station.HideWatcher()) mixer.Play(sounds.Sting, 0.5f);
                         hud.Line = "";
                     }
-                    else hud.Line = shift.Fuel >= Shift.Tank ? "연료통이 가득 찼다." : "돈이 모자란다.";
+                    else hud.Line = shift.Fuel >= Shift.Tank ? Lang.T("연료통이 가득 찼다.") : Lang.T("돈이 모자란다.");
                 }
                 yield return null;
             }
@@ -343,7 +378,7 @@ namespace NightRide
                 atWindow.transform.rotation = Quaternion.Slerp(Quaternion.identity, turned, p * 1.5f);
                 if (p > 0.6f) atWindow.Take(Person.Pose.Look);
             });
-            hud.Line = "(문짝을 두드리고 올려다본다.)";
+            hud.Line = Lang.T("(문짝을 두드리고 올려다본다.)");
             if (atWindow.Breathes) Breath.Attach(kit, atWindow.transform);
             mixer.PlayAtDoor(sounds.Knock);
             hud.Inspecting = true;
@@ -376,7 +411,7 @@ namespace NightRide
                     mixer.PlayAtDoor(sounds.Crank);
                     mixer.WindowOpen = hud.WindowOpen;
                     atWindow.Take(hud.WindowOpen ? Person.Pose.Wave : Person.Pose.Look);
-                    hud.Line = hud.WindowOpen ? "\"저기요, 좀 태워 주시겠어요?\"" : "";
+                    hud.Line = hud.WindowOpen ? Lang.T("\"저기요, 좀 태워 주시겠어요?\"") : "";
                     atWindow.Talk(hud.WindowOpen ? 1.4f : 0f);
                 }
                 window = Mathf.MoveTowards(window, hud.WindowOpen ? 1f : 0f, Time.deltaTime / 0.6f);
@@ -384,8 +419,8 @@ namespace NightRide
 
                 int q = PlayerInput.Question;
                 if (q >= 0 && hud.WindowOpen) hud.Asked[q] = true;
-                if (q >= 0 && hud.WindowOpen) atWindow.Talk(h.Answers[q].Length * 0.075f);
-                if (q >= 0) hud.Line = hud.WindowOpen ? "\"" + h.Answers[q] + "\"" : "(유리 너머로 입만 움직인다. 들리지 않는다.)";
+                if (q >= 0 && hud.WindowOpen) atWindow.Talk(Mathf.Min(4f, h.Answers[q].Length * 0.075f));
+                if (q >= 0) hud.Line = hud.WindowOpen ? "\"" + h.Answers[q] + "\"" : Lang.T("(유리 너머로 입만 움직인다. 들리지 않는다.)");
 
                 if (PlayerInput.Horn)
                 {
@@ -393,12 +428,12 @@ namespace NightRide
                     atWindow.Flinch();
                     hud.Honked = true;
                     if (++honks >= 2) leaves = true;
-                    else if (hud.WindowOpen) hud.Line = "\"깜짝이야! 왜 그래요?\"";
+                    else if (hud.WindowOpen) hud.Line = Lang.T("\"깜짝이야! 왜 그래요?\"");
                 }
 
                 if (h.IsHuman)
                 {
-                    if (!warned && waited > patience * 0.7f) { warned = true; hud.Line = "(한숨을 쉬며 도로 쪽을 돌아본다.)"; }
+                    if (!warned && waited > patience * 0.7f) { warned = true; hud.Line = Lang.T("(한숨을 쉬며 도로 쪽을 돌아본다.)"); }
                     if (waited > patience) leaves = true;
                 }
                 else if (hud.WindowOpen)
@@ -427,7 +462,7 @@ namespace NightRide
             EndInspection();
             if (leaves)
             {
-                hud.Line = "(고개를 젓고 어둠 속으로 걸어간다.)";
+                hud.Line = Lang.T("(고개를 젓고 어둠 속으로 걸어간다.)");
                 mixer.PlayOutside(sounds.Steps, 0.8f);
                 yield return new WaitForSeconds(1.5f);
                 hud.Line = "";
@@ -550,7 +585,7 @@ namespace NightRide
             yield return DriveToDawn(12f, 1f, (t, moved) =>
             {
                 row.position += Vector3.back * moved;
-                hud.Radio = t < 1.5f || t > 9.5f ? "" : "'좋은 아침입니다. 어젯밤 95번 도로에서는 실종 신고가 한 건도 없었습니다.'";
+                hud.Radio = t < 1.5f || t > 9.5f ? "" : Lang.T("'좋은 아침입니다. 어젯밤 95번 도로에서는 실종 신고가 한 건도 없었습니다.'");
                 hud.RadioTime = t - 1.5f;
                 mixer.OnAir = hud.Radio != "";
             });
@@ -568,7 +603,7 @@ namespace NightRide
             creep = 0f;
             yield return DriveToDawn(appears, 0.3f, (t, moved) =>
             {
-                hud.Radio = t < 1f ? "" : "'방금 주 경계를 넘은 트럭 기사님, 듣고 계십니까? 뒤를 보지 마십시오.'";
+                hud.Radio = t < 1f ? "" : Lang.T("'방금 주 경계를 넘은 트럭 기사님, 듣고 계십니까? 뒤를 보지 마십시오.'");
                 hud.RadioTime = t - 1f;
                 mixer.OnAir = hud.Radio != "";
                 if (t > appears - 1.5f) mixer.Interference = car.Flicker();
@@ -580,7 +615,7 @@ namespace NightRide
 
             inBack = Person.Build(kit, car.transform, shift.Missed[shift.Missed.Count - 1].Face, Tell.None, Person.Pose.Seat, true);
             PlaceBackPassenger();
-            hud.Line = "(침대칸에서 숨소리가 들린다.)";
+            hud.Line = Lang.T("(침대칸에서 숨소리가 들린다.)");
             for (float t = 0f; t < 9f && watched < 1.4f; t += Time.deltaTime)
             {
                 road.Advance(speed * 0.55f * Time.deltaTime);
@@ -609,35 +644,35 @@ namespace NightRide
             var missed = shift.Missed;
             if (ending == Ending.EveryoneHome)
             {
-                hud.EndTitle = "모두 집으로";
-                hud.EndLead = "길 위의 사람은 한 명도 남지 않았습니다. 그것들은 하나도 타지 못했습니다.";
-                hud.EndFooter = "태워 준 사람 " + shift.Guests.FindAll(h => h.IsHuman).Count + "명, 남은 돈 $" + shift.Money;
+                hud.EndTitle = Lang.T("모두 집으로");
+                hud.EndLead = Lang.T("길 위의 사람은 한 명도 남지 않았습니다. 그것들은 하나도 타지 못했습니다.");
+                hud.EndFooter = Lang.T("태워 준 사람 {0}명, 남은 돈 ${1}", shift.Guests.FindAll(h => h.IsHuman).Count, shift.Money);
             }
             else if (ending == Ending.Followed)
             {
-                hud.EndTitle = "혼자가 아니다";
-                hud.EndLead = "주 경계는 넘었습니다. 하지만 당신이 태워 준 것은 아직 내리지 않았습니다.";
+                hud.EndTitle = Lang.T("혼자가 아니다");
+                hud.EndLead = Lang.T("주 경계는 넘었습니다. 하지만 당신이 태워 준 것은 아직 내리지 않았습니다.");
                 foreach (Hitchhiker h in missed) hud.Evidence.Add(Evidence(h));
             }
             else if (ending == Ending.Escaped)
             {
-                hud.EndTitle = "주 경계를 넘었다";
-                hud.EndLead = "해가 뜹니다. 이 도로를 벗어날 수 있습니다.";
-                hud.EndFooter = "사람 " + shift.HumansLeft + "명을 길에 두고 왔습니다. 남은 돈 $" + shift.Money;
+                hud.EndTitle = Lang.T("주 경계를 넘었다");
+                hud.EndLead = Lang.T("해가 뜹니다. 이 도로를 벗어날 수 있습니다.");
+                hud.EndFooter = Lang.T("사람 {0}명을 길에 두고 왔습니다. 남은 돈 ${1}", shift.HumansLeft, shift.Money);
             }
             else if (ending == Ending.Taken)
             {
-                hud.EndTitle = "침대칸";
-                hud.EndLead = shift.BrokeIn ? "창문을 너무 오래 열어 두었습니다. 그것은 렙틸리언이었습니다."
-                    : "룸미러에서 눈을 뗀 사이 다가왔습니다. 그 승객은 렙틸리언이었습니다.";
+                hud.EndTitle = Lang.T("침대칸");
+                hud.EndLead = shift.BrokeIn ? Lang.T("창문을 너무 오래 열어 두었습니다. 그것은 렙틸리언이었습니다.")
+                    : Lang.T("룸미러에서 눈을 뗀 사이 다가왔습니다. 그 승객은 렙틸리언이었습니다.");
                 hud.Evidence.Add(Evidence(missed[missed.Count - 1]));
             }
             else
             {
-                hud.EndTitle = "기름이 떨어졌다";
-                hud.EndLead = "엔진이 꺼졌습니다. 이제 당신이 갓길에 서서 엄지를 듭니다.";
+                hud.EndTitle = Lang.T("기름이 떨어졌다");
+                hud.EndLead = Lang.T("엔진이 꺼졌습니다. 이제 당신이 갓길에 서서 엄지를 듭니다.");
                 foreach (Hitchhiker h in missed) hud.Evidence.Add(Evidence(h));
-                if (shift.HumansLeft > 0) hud.EndFooter = "진짜 사람은 " + shift.HumansLeft + "명 태우지 못했습니다.";
+                if (shift.HumansLeft > 0) hud.EndFooter = Lang.T("진짜 사람은 {0}명 태우지 못했습니다.", shift.HumansLeft);
             }
         }
 
@@ -645,19 +680,19 @@ namespace NightRide
         {
             switch (h.Tell)
             {
-                case Tell.SidewaysBlink: return "눈꺼풀이 위아래가 아니라 옆에서 닫혔습니다.";
-                case Tell.SlitPupils: return "손전등을 얼굴에 비추면 동공이 세로로 갈라졌습니다.";
-                case Tell.ThreeFingers: return "들어 보인 손의 손가락이 세 개였습니다.";
-                case Tell.NoBreath: return "추운 밤인데도 입김이 나지 않았습니다.";
-                case Tell.MirrorShows: return "거울에는 초록색 본모습이 비쳤습니다.";
-                case Tell.SlipsWhenStartled: return "경적에 놀란 순간 초록색 본모습이 드러났습니다.";
-                case Tell.StoryBreaks: return "\"" + h.Lie + "\" 이 말은 다른 대답과 맞지 않았습니다.";
-                case Tell.NeverBlinks: return "눈을 한 번도 깜빡이지 않았습니다.";
-                case Tell.EyesGlow: return "손전등을 끄면 눈이 붉게 빛났습니다.";
-                case Tell.LipsStill: return "대답하는 동안 입이 움직이지 않았습니다.";
-                case Tell.RadioStatic: return "다가오자 라디오가 지직거리고 계기판 불빛이 흔들렸습니다.";
-                case Tell.KnowsTooMuch: return "\"" + h.Lie + "\" 말해 준 적 없는 것을 알고 있었습니다.";
-                case Tell.WrongCar: return h.SaidCar + " 차라고 했지만, 오는 길에 본 차는 " + Shift.CarColors[h.RoadsideCar] + "색이었습니다.";
+                case Tell.SidewaysBlink: return Lang.T("눈꺼풀이 위아래가 아니라 옆에서 닫혔습니다.");
+                case Tell.SlitPupils: return Lang.T("손전등을 얼굴에 비추면 동공이 세로로 갈라졌습니다.");
+                case Tell.ThreeFingers: return Lang.T("들어 보인 손의 손가락이 세 개였습니다.");
+                case Tell.NoBreath: return Lang.T("추운 밤인데도 입김이 나지 않았습니다.");
+                case Tell.MirrorShows: return Lang.T("거울에는 초록색 본모습이 비쳤습니다.");
+                case Tell.SlipsWhenStartled: return Lang.T("경적에 놀란 순간 초록색 본모습이 드러났습니다.");
+                case Tell.StoryBreaks: return Lang.T("\"{0}\" 이 말은 다른 대답과 맞지 않았습니다.", h.Lie);
+                case Tell.NeverBlinks: return Lang.T("눈을 한 번도 깜빡이지 않았습니다.");
+                case Tell.EyesGlow: return Lang.T("손전등을 끄면 눈이 붉게 빛났습니다.");
+                case Tell.LipsStill: return Lang.T("대답하는 동안 입이 움직이지 않았습니다.");
+                case Tell.RadioStatic: return Lang.T("다가오자 라디오가 지직거리고 계기판 불빛이 흔들렸습니다.");
+                case Tell.KnowsTooMuch: return Lang.T("\"{0}\" 말해 준 적 없는 것을 알고 있었습니다.", h.Lie);
+                case Tell.WrongCar: return Lang.T("{0} 차라고 했지만, 오는 길에 본 차는 {1}색이었습니다.", h.SaidCar, Lang.T(Shift.CarColors[h.RoadsideCar]));
                 default: return "";
             }
         }
