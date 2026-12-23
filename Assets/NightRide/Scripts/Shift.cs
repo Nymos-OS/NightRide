@@ -39,7 +39,15 @@ namespace NightRide
         public bool IsHuman => Tell == Tell.None;
     }
 
-    public enum Ending { None, Escaped, OutOfGas, Taken }
+    public enum Ending
+    {
+        None,
+        Escaped,            // 탈출했지만 두고 온 사람이 있다
+        EveryoneHome,       // 사람은 모두 태우고 렙틸리언은 하나도 태우지 않았다
+        Followed,           // 탈출했지만 렙틸리언을 태운 적이 있다
+        OutOfGas,
+        Taken
+    }
     public enum Stop { Guest, Station, StateLine }
 
     /// <summary>하룻밤의 손님 구성과 돈 계산. Unity에 의존하지 않는다.</summary>
@@ -317,7 +325,9 @@ namespace NightRide
 
         public Ending Result => Taken ? Ending.Taken
             : Stranded ? Ending.OutOfGas
-            : Arrived && Passenger == null ? Ending.Escaped : Ending.None;
+            : !Arrived || Passenger != null ? Ending.None
+            : Missed.Count > 0 ? Ending.Followed
+            : HumansLeft == 0 ? Ending.EveryoneHome : Ending.Escaped;
 
         void Shuffle<T>(List<T> list)
         {

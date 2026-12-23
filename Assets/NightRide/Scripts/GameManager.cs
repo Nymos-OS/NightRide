@@ -489,31 +489,132 @@ namespace NightRide
 
         IEnumerator Finish(Ending ending)
         {
-            mixer.Running = mixer.OnAir = mixer.AtStation = false;
-            mixer.Speed = 0f;
-            if (ending == Ending.OutOfGas) mixer.Play(sounds.Stall);
-            if (ending == Ending.Escaped) mixer.Play(sounds.Birds);
-            shake = 0f;
+            mixer.OnAir = mixer.AtStation = false;
             if (inBack != null) Destroy(inBack.gameObject);
-            if (ending == Ending.Escaped) yield return Tween(4f, look.SetDawn);
-            if (ending != Ending.Taken) yield return Tween(1.5f, p => hud.Black = p);
+            if (ending == Ending.Escaped) yield return DriveToDawn(5f, 1f, null);
+            else if (ending == Ending.EveryoneHome) yield return PassTheRescued();
+            else if (ending == Ending.Followed) yield return NotAlone();
+            else
+            {
+                mixer.Running = false;
+                mixer.Speed = 0f;
+                if (ending == Ending.OutOfGas) mixer.Play(sounds.Stall);
+            }
+            if (hud.Black < 1f) yield return Tween(1.5f, p => hud.Black = p);
+            mixer.Running = false;
+            mixer.Speed = 0f;
+            shake = 0f;
             ShowEnding(ending);
             yield return null;
             while (!PlayerInput.Accept) yield return null;
+        }
+
+        // 주 경계를 지나 달리는 동안 하늘이 밝아진다. step은 (지난 시간, 이번 프레임에 움직인 거리)를 받는다.
+        IEnumerator DriveToDawn(float seconds, float dawn, System.Action<float, float> step)
+        {
+            mixer.Play(sounds.Birds, 0.8f * dawn);
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float ramp = Mathf.Clamp01(t / 2.5f);
+                float moved = speed * 0.55f * ramp * Time.deltaTime;
+                road.Advance(moved);
+                mixer.Speed = 0.6f * ramp;
+                shake = 0.0015f * ramp;
+                look.SetDawn(dawn * Mathf.SmoothStep(0f, 1f, t / Mathf.Min(seconds, 6f)));
+                step?.Invoke(t, moved);
+                yield return null;
+            }
+        }
+
+        // 진엔딩. 태워 준 사람들이 갓길에 나와 손을 흔든다.
+        IEnumerator PassTheRescued()
+        {
+            Transform row = Kit.Group("Rescued", null, Vector3.zero);
+            float z = 48f;
+            foreach (Hitchhiker h in shift.Guests)
+            {
+                if (!h.IsHuman) continue;
+                Person p = Person.Build(kit, row, h.Face, Tell.None, Person.Pose.Wave);
+                p.transform.localPosition = new Vector3(2.9f, p.Height - 0.115f, z);
+                z += 6f;
+            }
+            yield return DriveToDawn(12f, 1f, (t, moved) =>
+            {
+                row.position += Vector3.back * moved;
+                hud.Radio = t < 1.5f || t > 9.5f ? "" : "'좋은 아침입니다. 어젯밤 95번 도로에서는 실종 신고가 한 건도 없었습니다.'";
+                hud.RadioTime = t - 1.5f;
+                mixer.OnAir = hud.Radio != "";
+            });
+            hud.Radio = "";
+            mixer.OnAir = false;
+            yield return Tween(1.5f, p => hud.Black = p);
+            Destroy(row.gameObject);
+        }
+
+        // 찝찝한 엔딩. 내린 줄 알았던 것이 침대칸에 그대로 앉아 있다.
+        IEnumerator NotAlone()
+        {
+            const float appears = 6f;
+            float watched = 0f;
+            creep = 0f;
+            yield return DriveToDawn(appears, 0.3f, (t, moved) =>
+            {
+                hud.Radio = t < 1f ? "" : "'방금 주 경계를 넘은 트럭 기사님, 듣고 계십니까? 뒤를 보지 마십시오.'";
+                hud.RadioTime = t - 1f;
+                mixer.OnAir = hud.Radio != "";
+                if (t > appears - 1.5f) mixer.Interference = car.Flicker();
+            });
+            hud.Radio = "";
+            mixer.OnAir = false;
+            mixer.Interference = 0f;
+            car.Steady();
+
+            inBack = Person.Build(kit, car.transform, shift.Missed[shift.Missed.Count - 1].Face, Tell.None, Person.Pose.Seat, true);
+            PlaceBackPassenger();
+            hud.Line = "(침대칸에서 숨소리가 들린다.)";
+            for (float t = 0f; t < 9f && watched < 1.4f; t += Time.deltaTime)
+            {
+                road.Advance(speed * 0.55f * Time.deltaTime);
+                creep = Mathf.Lerp(0.36f, 0.7f, t / 9f);
+                PlaceBackPassenger();
+                mixer.Dread = creep;
+                if (WatchingMirror) watched += Time.deltaTime;
+                yield return null;
+            }
+            hud.Black = 1f;
+            hud.Line = "";
+            mixer.Dread = 0f;
+            mixer.Hush();
+            mixer.Play(sounds.Sting);
+            creep = 0f;
+            Destroy(inBack.gameObject);
+            yield return new WaitForSeconds(2f);
         }
 
         void ShowEnding(Ending ending)
         {
             hud.Radio = hud.Line = "";
             hud.Screen = HudScreen.End;
-            hud.Won = ending == Ending.Escaped;
+            hud.Won = ending == Ending.Escaped || ending == Ending.EveryoneHome;
             hud.Evidence.Clear();
             var missed = shift.Missed;
-            if (hud.Won)
+            if (ending == Ending.EveryoneHome)
+            {
+                hud.EndTitle = "모두 집으로";
+                hud.EndLead = "길 위의 사람은 한 명도 남지 않았습니다. 그것들은 하나도 타지 못했습니다.";
+                hud.EndFooter = "태워 준 사람 " + shift.Guests.FindAll(h => h.IsHuman).Count + "명, 남은 돈 $" + shift.Money;
+            }
+            else if (ending == Ending.Followed)
+            {
+                hud.EndTitle = "혼자가 아니다";
+                hud.EndLead = "주 경계는 넘었습니다. 하지만 당신이 태워 준 것은 아직 내리지 않았습니다.";
+                foreach (Hitchhiker h in missed) hud.Evidence.Add(Evidence(h));
+            }
+            else if (ending == Ending.Escaped)
             {
                 hud.EndTitle = "주 경계를 넘었다";
                 hud.EndLead = "해가 뜹니다. 이 도로를 벗어날 수 있습니다.";
-                hud.EndFooter = "남은 돈 $" + shift.Money;
+                hud.EndFooter = "사람 " + shift.HumansLeft + "명을 길에 두고 왔습니다. 남은 돈 $" + shift.Money;
             }
             else if (ending == Ending.Taken)
             {
