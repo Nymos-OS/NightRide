@@ -28,7 +28,7 @@ namespace NightRide
 
         const float MuffledCutoff = 750f, OpenCutoff = 18000f;
 
-        AudioSource idle, road, hiss, voice, interference, breath, heart, drone, night, hum, inside, outside, door;
+        AudioSource idle, road, hiss, voice, interference, breath, heart, drone, night, hum, inside, outside, door, left, menu;
         AudioLowPassFilter wall;
         float window, nextHowl;
 
@@ -48,6 +48,10 @@ namespace NightRide
             m.inside = Source(cab, null);
             m.door = Source(cab, null);
             m.door.panStereo = 0.45f;
+            m.left = Source(cab, null);
+            m.left.panStereo = -0.5f;
+            m.menu = Source(cab, null);
+            m.menu.ignoreListenerPause = true;
             m.night = Source(world, m.Bank.Night);
             m.hum = Source(world, m.Bank.Hum);
             m.outside = Source(world, null);
@@ -74,8 +78,23 @@ namespace NightRide
         /// <summary>조수석 문에서 나는 소리.</summary>
         public void PlayAtDoor(AudioClip clip, float volume = 1f) => door.PlayOneShot(clip, volume);
 
+        /// <summary>옆 차선에서 나는 소리.</summary>
+        public void PlayLeft(AudioClip clip, float volume = 1f) => left.PlayOneShot(clip, volume);
+
+        /// <summary>일시정지 중에도 들리는 소리.</summary>
+        public void PlayMenu(AudioClip clip) => menu.PlayOneShot(clip);
+
         /// <summary>차 밖에서 나는 소리. 창문이 닫혀 있으면 먹먹하다.</summary>
         public void PlayOutside(AudioClip clip, float volume = 1f) => outside.PlayOneShot(clip, volume);
+
+        /// <summary>밤이 시작되기 전 상태로 되돌린다.</summary>
+        public void ResetNight()
+        {
+            foreach (AudioSource s in new[] { inside, outside, door, left }) s.Stop();
+            Running = true;
+            OnAir = WindowOpen = AtStation = HoldsBreath = Silent = false;
+            Speed = Interference = Dread = BreathOutside = 0f;
+        }
 
         /// <summary>반복 음을 바로 끊고 정적을 만든다.</summary>
         public void Hush()

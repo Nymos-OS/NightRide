@@ -57,8 +57,8 @@
 = Anyone with you?
 (문짝을 두드리고 올려다본다.)
 = (They knock on the door and look up at you.)
-"저기요, 좀 태워 주시겠어요?"
-= "Hey, could I get a ride?"
+저기요, 좀 태워 주시겠어요?
+= Hey, could I get a ride?
 (유리 너머로 입만 움직인다. 들리지 않는다.)
 = (Their mouth moves behind the glass. You can't hear a thing.)
 "깜짝이야! 왜 그래요?"
@@ -97,8 +97,10 @@
 # 운전 중
 (뒤에서 시트가 삐걱거린다.)
 = (A seat creaks behind you.)
-"감사합니다." 기름값으로 ${0}를 받았다.
-= "Thank you." They hand you ${0} for gas.
+감사합니다.
+= Thank you.
+"{0}" 기름값으로 ${1}를 받았다.
+= "{0}" They hand you ${1} for gas.
 침대칸이 비어 있다. 젖은 비늘 몇 장이 남아 있고, ${0}가 사라졌다.
 = The sleeper is empty. A few wet scales are left behind, and ${0} is gone.
 침대칸이 비어 있다. 젖은 비늘 몇 장만 남아 있다.
@@ -435,3 +437,93 @@
 = Just me. People keep their distance.
 경찰을 피해 숨어 있었어요. 저는 한 번도 안 잡혔거든요.
 = I was hiding from the cops. They've never caught me, not once.
+
+# 메뉴와 설정
+설정
+= Settings
+일시정지
+= Paused
+음량
+= Volume
+마우스 감도
+= Mouse speed
+전체 화면
+= Fullscreen
+켬
+= On
+끔
+= Off
+닫기
+= Close
+계속 운전하기
+= Keep driving
+타이틀로
+= Back to title
+게임 끝내기
+= Quit game
+
+# 엔딩 목록과 어려운 밤
+엔딩
+= Endings
+보통 밤
+= Normal night
+어려운 밤
+= Hard night
+새로운 엔딩 {0}/{1}
+= New ending {0}/{1}
+. 타이틀에서 어려운 밤을 고를 수 있습니다.
+= . You can now pick Hard night on the title screen.
+
+# 도로 사건
+(지붕 위로 뭔가 떨어졌다.)
+= (Something landed on the roof.)
+'...듣고 계신 거 압니다, 기사님.'
+= '...I know you're listening, driver.'
+'...방금 지나친 사람, 아직도 트럭을 보고 있습니다.'
+= '...The one you just passed is still watching your truck.'
+'...오늘 밤 그 도로에 트럭은 한 대뿐입니다. 그런데 불빛은 왜 둘이죠?'
+= '...There's only one truck on that road tonight. So why do I see two sets of lights?'
+'...기사님, 지금 몇 명이 타고 있습니까?'
+= '...Driver, how many of you are in there right now?'
+
+# 특별 손님
+먼저 그쪽 얼굴부터 봅시다.
+= Let me get a look at your face first.
+놈들을 따라왔소. 사흘째 이 도로만 돌고 있지.
+= Tracking them. Three days up and down this road.
+놈들이 내리는 데까지. 없으면 주 경계까지.
+= Wherever they get off. If they don't, the state line.
+그쪽은 사람 맞소? 눈 좀 크게 떠 보시오.
+= Are you people? Open your eyes a little wider for me.
+동료가 하나 있었지. 놈이 그 얼굴을 하고 떠나기 전까지는.
+= Had a partner. Till one of them walked off wearing his face.
+이 앞은 깨끗하오. 오늘은 더 없소.
+= Road's clean from here. No more of them tonight.
+이 앞에 사람 아닌 게 {0} 더 서 있소.
+= {0} more up ahead that ain't people.
+제 목소리, 어디서 들어 보셨죠?
+= You've heard my voice before, haven't you?
+방송국에서요. AM 780 아시죠? 제가 그 진행자예요.
+= The radio station. You know AM 780? I'm the host.
+송신탑요. 거기까지만 부탁해요.
+= The transmitter tower. Just that far, please.
+지금 라디오에 나오는 사람이 제가 아니거든요. 확인하러 가요.
+= Whoever's on the air right now, it isn't me. I'm going to find out.
+혼자예요. 방송국에 아무도 없었어요. 불만 켜져 있고.
+= Alone. The station was empty. Just the lights on.
+고마워요. 다음에 나오는 목소리는 진짜 저예요.
+= Thanks. The next voice you hear will really be me.
+'AM 780입니다. 조금 전까지 누가 제 자리에 앉아 있었네요. 태워 주신 기사님, 고맙습니다.'
+= 'This is AM 780. Somebody was sitting in my chair until a minute ago. To the driver who gave me a ride, thank you.'
+또 만났네요.
+= We meet again.
+여기서요. 어젯밤에도 여기 서 있었어요.
+= Right here. I was standing here last night too.
+어디든요. 이번에는 태워 주실 거죠?
+= Anywhere. You'll let me in this time, won't you?
+어제 어떤 트럭이 저를 보고도 그냥 갔거든요. 딱 이런 트럭이었어요.
+= A truck saw me last night and drove right on. It looked just like this one.
+혼자예요. 어젯밤부터 계속.
+= Alone. Ever since last night.
+이번에는 안 두고 가셨네요.
+= You didn't leave me behind this time.

@@ -21,6 +21,7 @@ namespace NightRide
         static readonly Vector3 SideMirror = new Vector3(1.36f, 1.98f, 0.81f);
 
         readonly System.Collections.Generic.List<RenderTexture> images = new System.Collections.Generic.List<RenderTexture>();
+        readonly Light[] heads = new Light[2];
         Light dome, dash;
         Transform glass;
 
@@ -49,6 +50,7 @@ namespace NightRide
                 head.innerSpotAngle = 22f;
                 head.shadows = LightShadows.Soft;
                 head.transform.localRotation = Quaternion.LookRotation(new Vector3(s * 1.4f, -1.40f, 17f));
+                heads[(s + 1) / 2] = head;
             }
             // 천장등, 계기판 불빛, 침대칸의 작은 전구
             dome = Kit.AddLight(LightType.Point, t, new Vector3(0.35f, 2.45f, 0.1f), new Color(1f, 0.90f, 0.70f), 1.1f, 2.6f);
@@ -78,16 +80,21 @@ namespace NightRide
 
         const float DashGlow = 0.05f;
 
-        /// <summary>전기가 흔들리는 것처럼 계기판 불빛을 껌뻑인다. 흔들림의 세기(0~1)를 돌려준다.</summary>
-        public float Flicker()
+        /// <summary>전기가 흔들리는 것처럼 계기판 불빛을 껌뻑인다. 흔들림의 세기(0~1)를 돌려준다. strength가 작을수록 드물고 약하다.</summary>
+        public float Flicker(float strength = 1f)
         {
             float wave = Mathf.PerlinNoise(Time.time * 9f, 0.5f) * Mathf.PerlinNoise(Time.time * 0.9f, 7.5f);
-            float burst = Mathf.Clamp01(wave * 4f - 0.6f);
+            float burst = strength * Mathf.Clamp01(wave * 4f - 0.6f - 0.7f * (1f - strength));
             dash.intensity = DashGlow * (1f + 9f * burst);
             return burst;
         }
 
         public void Steady() => dash.intensity = DashGlow;
+
+        public void SetHeadlights(bool on)
+        {
+            foreach (Light head in heads) head.enabled = on;
+        }
 
         public void SetDome(bool on) => dome.enabled = on;
 

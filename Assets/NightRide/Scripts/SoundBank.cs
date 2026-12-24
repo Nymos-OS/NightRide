@@ -15,7 +15,8 @@ namespace NightRide
         public readonly AudioClip Ignition = Load("Ignition"), Stall = Load("Stall"), Horn = Load("Horn"), Door = Load("Door"),
             Click = Load("Click"), Crank = Load("Crank"), Brake = Load("Brake"), Gravel = Load("Gravel"), Steps = Load("Steps"),
             Knock = Load("Knock"), Coin = Load("Coin"), Pump = Load("Pump"), Howl = Load("Howl"), Birds = Load("Birds"),
-            Scream = Load("Scream"), Sting = Load("Sting");
+            Scream = Load("Scream"), Sting = Load("Sting"),
+            Pass = Load("Pass"), OtherHorn = Load("OtherHorn"), Thump = Load("Thump"), Crawl = Load("Crawl");
 
         static AudioClip Load(string name)
         {

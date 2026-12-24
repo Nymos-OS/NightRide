@@ -28,8 +28,20 @@ namespace NightRide
         public int Who;
     }
 
+    /// <summary>가끔 섞여 나오는 특별한 손님. 렙틸리언이 그 모습을 하고 나올 수도 있다.</summary>
+    public enum Special
+    {
+        None,
+        Hunter,             // 렙틸리언을 쫓는 사람. 내리면서 앞에 몇이나 남았는지 알려 준다
+        Host,               // 심야 라디오 진행자. 지금 방송하는 목소리는 자기가 아니라고 한다
+        LeftBehind          // 지난번 밤에 두고 온 사람
+    }
+
     public sealed class Hitchhiker
     {
+        public Special Special;
+        public string Greeting = Lang.T("저기요, 좀 태워 주시겠어요?");   // 창문을 내리면 하는 말
+        public string Thanks = Lang.T("감사합니다.");                      // 사람이 내리면서 하는 말
         public Tell Tell;
         public Face Face;
         public string[] Answers;             // Shift.Questions와 같은 순서
@@ -53,7 +65,10 @@ namespace NightRide
     /// <summary>하룻밤의 손님 구성과 돈 계산. Unity에 의존하지 않는다.</summary>
     public sealed class Shift
     {
-        public const int Fare = 20, FuelPrice = 5, Tank = 5, StartFuel = 4;
+        public const int Fare = 20, Tank = 5, StartFuel = 4;
+
+        /// <summary>기름 한 칸 값. 어려운 밤에는 두 번째 주유소까지 한 명도 놓치면 안 된다.</summary>
+        public static int PriceOf(bool hard) => hard ? 7 : 5;
 
         // 한 구간을 달릴 때마다 연료 한 칸을 쓴다.
         static readonly Stop[] Route =
@@ -128,6 +143,14 @@ namespace NightRide
             "라디오에서 저희 조심하라고 했죠?", "혼자 운전한 지 오래됐네요. 외롭죠?"
         };
 
+        // 특별 손님의 대답. 순서는 Questions와 같다.
+        static readonly string[] HunterAnswers = { "놈들을 따라왔소. 사흘째 이 도로만 돌고 있지.", "놈들이 내리는 데까지. 없으면 주 경계까지.",
+            "그쪽은 사람 맞소? 눈 좀 크게 떠 보시오.", "동료가 하나 있었지. 놈이 그 얼굴을 하고 떠나기 전까지는." };
+        static readonly string[] HostAnswers = { "방송국에서요. AM 780 아시죠? 제가 그 진행자예요.", "송신탑요. 거기까지만 부탁해요.",
+            "지금 라디오에 나오는 사람이 제가 아니거든요. 확인하러 가요.", "혼자예요. 방송국에 아무도 없었어요. 불만 켜져 있고." };
+        static readonly string[] LeftBehindAnswers = { "여기서요. 어젯밤에도 여기 서 있었어요.", "어디든요. 이번에는 태워 주실 거죠?",
+            "어제 어떤 트럭이 저를 보고도 그냥 갔거든요. 딱 이런 트럭이었어요.", "혼자예요. 어젯밤부터 계속." };
+
         readonly Random rng;
         readonly List<Story> stories = new List<Story>();
         const int Faces = 10;                // Person.Cast의 인원
@@ -135,6 +158,14 @@ namespace NightRide
         public readonly List<Hitchhiker> Guests = new List<Hitchhiker>();
         /// <summary>각 손님을 만나기 직전 라디오에서 다루는 특징. 누가 그런지는 말하지 않는다.</summary>
         public readonly List<Tell> Broadcasts = new List<Tell>();
+        public readonly bool Hard;
+        public int FuelPrice => PriceOf(Hard);
+        /// <summary>오늘 밤 손님으로 나오지 않는 얼굴.</summary>
+        public Face Stranger => new Face { Who = faces[0] };
+        /// <summary>마지막으로 돌려보낸 렙틸리언. 없으면 null.</summary>
+        public Hitchhiker TurnedAway { get; private set; }
+        /// <summary>라디오 진행자를 무사히 태워다 주었다.</summary>
+        public bool HostReturned { get; private set; }
         public int Index { get; private set; }
         public int Money { get; private set; }
         public bool Taken { get; private set; }
@@ -191,11 +222,17 @@ namespace NightRide
             return true;
         }
 
-        public Shift(int seed)
+        /// <summary>leftBehind는 지난번 밤에 두고 온 사람의 얼굴 번호. 없으면 -1.</summary>
+        public Shift(int seed, bool hard = false, int leftBehind = -1)
         {
             rng = new Random(seed);
+            Hard = hard;
+            Special special = leftBehind >= 0 && rng.Next(100) < 60 ? Special.LeftBehind
+                : rng.Next(100) >= 35 ? Special.None
+                : rng.Next(2) == 0 ? Special.Hunter : Special.Host;
             var tells = new List<Tell>();
             foreach (Tell t in Enum.GetValues(typeof(Tell))) if (t != Tell.None) tells.Add(t);
+            if (special == Special.LeftBehind) tells.Remove(Tell.KnowsTooMuch);
             Shuffle(tells);
 
             int[] mix = Mixes[rng.Next(Mixes.Length)];
@@ -203,9 +240,11 @@ namespace NightRide
             {
                 var humans = new List<bool>();
                 for (int i = 0; i < LegGuests[leg]; i++) humans.Add(i < mix[leg]);
-                if (leg == 0) humans.RemoveAt(0);
+                // 보통 밤의 첫 손님은 항상 사람이다.
+                bool gentle = leg == 0 && !hard;
+                if (gentle) humans.RemoveAt(0);
                 Shuffle(humans);
-                if (leg == 0) humans.Insert(0, true);
+                if (gentle) humans.Insert(0, true);
                 foreach (bool human in humans)
                 {
                     Tell tell = human ? Tell.None : tells[0];
@@ -213,16 +252,46 @@ namespace NightRide
                     Guests.Add(Create(tell));
                 }
             }
-            ScheduleBroadcasts();
+            if (special != Special.None) Dress(special, leftBehind);
+            ScheduleBroadcasts(special);
+        }
+
+        // 손님 하나를 골라 특별 손님으로 바꾼다. 사람인지 아닌지와 단서는 그대로 둔다.
+        void Dress(Special special, int leftBehind)
+        {
+            // 대답이 단서인 손님은 대답을 바꿀 수 없다.
+            List<Hitchhiker> free = Guests.FindAll(g => g != Guests[0] && g.RoadsideCar < 0
+                && g.Tell != Tell.StoryBreaks && g.Tell != Tell.KnowsTooMuch);
+            if (free.Count == 0) return;
+            Hitchhiker h = free[rng.Next(free.Count)];
+            h.Special = special;
+            string[] answers = special == Special.Hunter ? HunterAnswers : special == Special.Host ? HostAnswers : LeftBehindAnswers;
+            for (int i = 0; i < answers.Length; i++) h.Answers[i] = Lang.T(answers[i]);
+            if (special == Special.Hunter) h.Greeting = Lang.T("먼저 그쪽 얼굴부터 봅시다.");
+            if (special == Special.Host)
+            {
+                h.Greeting = Lang.T("제 목소리, 어디서 들어 보셨죠?");
+                h.Thanks = Lang.T("고마워요. 다음에 나오는 목소리는 진짜 저예요.");
+            }
+            if (special != Special.LeftBehind) return;
+            h.Greeting = Lang.T("또 만났네요.");
+            h.Thanks = Lang.T("이번에는 안 두고 가셨네요.");
+            // 그 얼굴을 쓰던 손님이나 남은 얼굴과 맞바꾼다.
+            Hitchhiker same = Guests.Find(g => g.Face.Who == leftBehind);
+            if (same != null) same.Face = h.Face;
+            else if (faces.Remove(leftBehind)) faces.Add(h.Face.Who);
+            h.Face = new Face { Who = leftBehind };
         }
 
         // 손님 수만큼 서로 다른 특징이 방송된다. 오늘 밤 나올 특징은 그 손님을 만나기 전에(늦어도 직전에) 나오고, 나머지는 허탕이다.
-        void ScheduleBroadcasts()
+        void ScheduleBroadcasts(Special special)
         {
             var free = new List<int>();
             for (int i = 0; i < Guests.Count; i++) { free.Add(i); Broadcasts.Add(Tell.None); }
             var unused = new List<Tell>();
             foreach (Tell t in Enum.GetValues(typeof(Tell))) if (t != Tell.None) unused.Add(t);
+            // 두고 온 사람은 트럭을 알아본다. 그런 밤에 '사정을 다 안다'는 제보가 나오면 억울하게 의심받는다.
+            if (special == Special.LeftBehind) unused.Remove(Tell.KnowsTooMuch);
 
             for (int i = 0; i < Guests.Count; i++)
             {
@@ -300,6 +369,7 @@ namespace NightRide
         {
             abandoned = Current.IsHuman ? Current : null;
             if (Current.IsHuman) HumansLeft++;
+            else TurnedAway = Current;
             Index++;
         }
 
@@ -308,9 +378,21 @@ namespace NightRide
         {
             if (Passenger == null) return 0;
             int before = Money;
+            if (Passenger.IsHuman && Passenger.Special == Special.Host) HostReturned = true;
             Money = Math.Max(0, Money + (Passenger.IsHuman ? Fare : -Fare));
             Passenger = null;
             return Money - before;
+        }
+
+        /// <summary>아직 만나지 않은 렙틸리언의 수.</summary>
+        public int ReptiliansAhead
+        {
+            get
+            {
+                int n = 0;
+                for (int i = Index; i < Guests.Count; i++) if (!Guests[i].IsHuman) n++;
+                return n;
+            }
         }
 
         /// <summary>두고 온 사람. 다음 구간에서 한 번 더 마주친다.</summary>

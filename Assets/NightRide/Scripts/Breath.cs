@@ -11,13 +11,14 @@ namespace NightRide
         Material mat;
         Texture2D cloud;
         Renderer body;
-        float start;
+        float start, strength;
 
         /// <summary>head는 머리 중심이고 로컬 -Z가 정면이다.</summary>
-        public static void Attach(Kit kit, Transform head)
+        public static void Attach(Kit kit, Transform head, float strength = 1f)
         {
             var b = Kit.Group("Breath", head, Vector3.zero).gameObject.AddComponent<Breath>();
             b.start = Time.time;
+            b.strength = strength;
             b.cloud = Cloud();
             kit.Mat("Breath", Tint, 0.12f);
             b.mat = new Material(kit.Transparent("Breath", Tint));
@@ -60,7 +61,7 @@ namespace NightRide
             puff.localRotation = Quaternion.Euler(25f, 0f, 40f * p);
             puff.localScale = Vector3.one * Mathf.Lerp(0.07f, 0.34f, Mathf.Sqrt(p));
             Color c = Tint;
-            c.a = 0.55f * Mathf.Clamp01(p * 8f) * (1f - p);
+            c.a = 0.55f * strength * Mathf.Clamp01(p * 8f) * (1f - p);
             mat.color = c;
         }
 

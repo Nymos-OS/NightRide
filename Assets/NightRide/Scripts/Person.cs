@@ -39,6 +39,9 @@ namespace NightRide
         /// <summary>머리 중심에서 발바닥까지의 거리.</summary>
         public float Height { get; private set; }
 
+        /// <summary>어려운 밤에는 단서가 더 짧고 흐리게 나타난다.</summary>
+        public bool Subtle;
+
         public bool Breathes => tell != Tell.NoBreath;
 
         /// <summary>reptile이면 같은 옷을 입은 본모습을 만든다.</summary>
@@ -120,7 +123,7 @@ namespace NightRide
         void ShowEyes(string texture, bool bright)
         {
             skin.Eyes.mainTexture = Art.Texture(texture);
-            Shine(bright, new Color(0.30f, 0.27f, 0.20f));
+            Shine(bright, new Color(0.30f, 0.27f, 0.20f) * (Subtle ? 0.45f : 1f));
         }
 
         public static readonly Color DeadShine = new Color(0.8f, 0.76f, 0.48f);
@@ -152,13 +155,13 @@ namespace NightRide
             if (!talking) return;
             talking = Time.time < talkUntil;
             float open = Mathf.Abs(Mathf.Sin(Time.time * 11f)) * (0.35f + 0.65f * Mathf.PerlinNoise(Time.time * 5f, phase));
-            OpenMouth(talking && tell != Tell.LipsStill ? 0.6f * open : 0f);
+            OpenMouth(talking && tell != Tell.LipsStill ? (Subtle ? 0.35f : 0.6f) * open : 0f);
         }
 
         /// <summary>경적에 움찔하며 눈을 감는다. 위장이 약한 개체는 그 순간 본모습이 드러난다.</summary>
         public void Flinch()
         {
-            flinchUntil = Time.time + 0.45f;
+            flinchUntil = Time.time + (Subtle ? 0.25f : 0.45f);
             if (tell == Tell.SlipsWhenStartled) ShowTruth(true);
         }
 
@@ -205,9 +208,9 @@ namespace NightRide
         {
             if (tell == Tell.NeverBlinks) return;
             bool sideways = tell == Tell.SidewaysBlink && !flinching;
-            float length = sideways ? 0.55f : 0.15f;
+            float length = sideways ? (Subtle ? 0.36f : 0.55f) : 0.15f;
             float cover = Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.time - nextBlink) / length));
-            if (Time.time > nextBlink + length) nextBlink = Time.time + Random.Range(1.8f, 4f);
+            if (Time.time > nextBlink + length) nextBlink = Time.time + Random.Range(1.8f, 4f) * (Subtle ? 1.6f : 1f);
             skin.Set("Blink", flinching ? 1f : sideways ? 0f : cover);
             // 순막의 알파는 바깥쪽이 1이고 안쪽이 0이라, 기준을 낮추면 옆에서부터 덮인다.
             if (skin.Lid != null) skin.Lid.SetFloat("_Cutoff", sideways && cover > 0f ? 1f - cover : 1.1f);
